@@ -171,3 +171,89 @@ export function downloadPageSvg(page: EditorialPage, pageElements: EditorialElem
   triggerBlobDownload(blob, `${slugifyFilename(pubTitle)}_${slugifyFilename(page.name)}.svg`);
 }
 
+export async function downloadNodePng(
+  node: HTMLElement,
+  filename: string,
+  pixelRatio = 2,
+  bgColor = '#E9E4DA'
+): Promise<void> {
+  const dataUrl = await toPng(node, {
+    pixelRatio,
+    cacheBust: true,
+    backgroundColor: bgColor,
+  });
+  const res = await fetch(dataUrl);
+  const blob = await res.blob();
+  triggerBlobDownload(blob, filename);
+}
+
+export async function exportPublicationPdf(options: {
+  title: string;
+  pages: EditorialPage[];
+  getPageNode: (pageId: string) => HTMLElement | null;
+  includeCropMarks?: boolean;
+  onProgress?: (current: number, total: number) => void;
+}): Promise<void> {
+  const { title, pages, getPageNode, includeCropMarks = false, onProgress } = options;
+  if (pages.length === 0) throw new Error('No pages selected for export.');
+
+  const bleed = includeCropMarks ? 8 : 0; // mm
+  const first = pages[0];
+  const firstW = first.widthMm + bleed * 2;
+  const firstH = first.heightMm + bleed * 2;
+
+  const pdf = new jsPDF({
+    orientation: firstW > firstH ? 'landscape' : 'portrait',
+    unit: 'mm',
+    format: [firstW, firstH],
+    compress: true,
+  });
+
+  for (let i = 0; i < pages.length; i++) {
+    const pg = pages[i];
+    onProgress?.(i + 1, pages.length);
+
+    const wMm = pg.widthMm + bleed * 2;
+    const hMm = pg.heightMm + bleed * 2;
+
+    if (i > 0) {
+      pdf.addPage([wMm, hMm], wMm > hMm ? 'landscape' : 'portrait');
+    }
+
+    const node = getPageNode(pg.id);
+    if (!node) continue;
+
+    const dataUrl = await toPng(node, {
+      pixelRatio: 2,
+      cacheBust: true,
+      backgroundColor: pg.backgroundColor,
+    });
+
+    pdf.addImage(dataUrl, 'PNG', bleed, bleed, pg.widthMm, pg.heightMm, undefined, 'FAST');
+
+    if (includeCropMarks) {
+      pdf.setDrawColor(36, 35, 31);
+      pdf.setLineWidth(0.2);
+      const len = 4;
+      // Top-left
+      pdf.line(0, bleed, len, bleed);
+      pdf.line(bleed, 0, bleed, len);
+      // Top-right
+      pdf.line(wMm - len, bleed, wMm, bleed);
+      pdf.line(wMm - bleed, 0, wMm - bleed, len);
+      // Bottom-left
+      pdf.line(0, hMm - bleed, len, hMm - bleed);
+      pdf.line(bleed, hMm - len, bleed, hMm);
+      // Bottom-right
+      pdf.line(wMm - len, hMm - bleed, wMm, hMm - bleed);
+      pdf.line(wMm - bleed, hMm - len, wMm - bleed, hMm);
+    }
+  }
+
+  pdf.save(`${slugifyFilename(title)}.pdf`);
+}
+
+export function downloadJsonBundle(bundle: PublicationBundle, title: string): void {
+  const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
+  triggerBlobDownload(blob, `${slugifyFilename(title)}.layoutlab.json`);
+}
