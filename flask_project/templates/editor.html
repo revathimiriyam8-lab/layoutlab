@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid py-3 px-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2 ll-nav">
+  <div class="d-flex align-items-center gap-3">
+    <a href="{{ url_for('studio.dashboard') }}" class="btn btn-sm ll-btn-secondary">Dashboard</a>
+    <input id="pub-title" class="form-control form-control-sm fw-semibold" value="{{ publication.title }}" style="width: 220px;" />
+  </div>
+  <div class="d-flex gap-2">
+    <button id="add-heading" type="button" class="btn btn-sm ll-btn-secondary">Add heading</button>
+    <button id="add-text" type="button" class="btn btn-sm ll-btn-secondary">Add text</button>
+    <button id="add-shape" type="button" class="btn btn-sm ll-btn-secondary">Add block</button>
+    <button id="save-btn" type="button" class="btn btn-sm ll-btn-primary">Save</button>
+    <a href="{{ url_for('studio.export_pdf', pub_id=publication.id) }}" class="btn btn-sm ll-btn-secondary">Export PDF</a>
+  </div>
+</div>
+<div class="d-flex justify-content-center py-5 ll-desk" style="min-height: 82vh;">
+  <div id="canvas" class="position-relative shadow bg-white" style="width: 595px; height: 842px; background: #E9E4DA;"></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const PUB_ID = {{ publication.id | tojson }};
+const PAGES = {{ pages | tojson }};
+let ELEMENTS = {{ elements | tojson }};
+const ACTIVE_PAGE = PAGES[0];
+const canvas = document.getElementById('canvas');
+canvas.style.width = ACTIVE_PAGE.width + 'px';
+canvas.style.height = ACTIVE_PAGE.height + 'px';
+canvas.style.background = ACTIVE_PAGE.background_color;
+
+function render() {
+  canvas.innerHTML = '';
+  ELEMENTS.filter(e => e.page_id === ACTIVE_PAGE.id).forEach(el => {
+    const node = document.createElement('div');
+    node.style.position = 'absolute';
+    node.style.left = el.x + 'px';
+    node.style.top = el.y + 'px';
+    node.style.width = (el.width || 200) + 'px';
+    node.style.cursor = 'move';
+    if (el.type === 'shape') {
+      node.style.height = (el.height || 80) + 'px';
+      node.style.background = el.color || '#D6533D';
+    } else {
+      node.textContent = el.content;
+      node.contentEditable = 'true';
+      node.style.fontSize = (el.font_size || 16) + 'px';
+      node.style.fontWeight = el.type === 'heading' ? '700' : '400';
+      node.style.color = el.color || '#24231F';
+      node.oninput = () => { el.content = node.textContent; };
+    }
+    node.onpointerdown = (ev) => {
+      if (ev.target.isContentEditable && document.activeElement === node) return;
+      const sx = ev.clientX, sy = ev.clientY, ox = el.x, oy = el.y;
+      const move = (mv) => {
+        el.x = ox + (mv.clientX - sx);
+        el.y = oy + (mv.clientY - sy);
+        node.style.left = el.x + 'px';
+        node.style.top = el.y + 'px';
+      };
+      const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+    };
+    canvas.appendChild(node);
+  });
+}
+
+document.getElementById('add-heading').onclick = () => {
+  ELEMENTS.push({ id: 'el-' + Math.random().toString(36).slice(2, 10), publication_id: PUB_ID, page_id: ACTIVE_PAGE.id, type: 'heading', x: 40, y: 180, width: 460, content: 'New Headline', font_size: 36, color: '#24231F' });
+  render();
+};
+document.getElementById('add-text').onclick = () => {
+  ELEMENTS.push({ id: 'el-' + Math.random().toString(36).slice(2, 10), publication_id: PUB_ID, page_id: ACTIVE_PAGE.id, type: 'text', x: 40, y: 260, width: 400, content: 'Editable editorial paragraph.', font_size: 14, color: '#24231F' });
+  render();
+};
+document.getElementById('add-shape').onclick = () => {
+  ELEMENTS.push({ id: 'el-' + Math.random().toString(36).slice(2, 10), publication_id: PUB_ID, page_id: ACTIVE_PAGE.id, type: 'shape', x: 40, y: 340, width: 180, height: 90, color: '#D6533D' });
+  render();
+};
+document.getElementById('save-btn').onclick = async () => {
+  const res = await fetch('/api/publications/' + PUB_ID + '/save', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title: document.getElementById('pub-title').value, pages: PAGES, elements: ELEMENTS })
+  });
+  if (res.ok) document.getElementById('save-btn').textContent = 'Saved';
+  setTimeout(() => document.getElementById('save-btn').textContent = 'Save', 1500);
+};
+render();
+</script>
+{% endblock %}
