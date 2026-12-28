@@ -372,3 +372,96 @@
 }
 .btn-editorial-ghost:hover:not(:disabled) {
   background-color: var(--surface-primary-hover);
+  color: var(--text-primary);
+}
+.btn-editorial-ghost:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.input-editorial {
+  background-color: var(--surface-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-primary);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  transition: border-color 250ms var(--ease-editorial), background-color 250ms var(--ease-editorial);
+}
+.input-editorial:hover:not(:disabled) {
+  border-color: var(--text-tertiary);
+}
+.input-editorial:focus {
+  border-color: var(--border-accent);
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(214, 83, 61, 0.25);
+}
+.input-editorial[aria-invalid="true"] {
+  border-color: var(--border-error);
+}
+
+/* Scroll reveal animation (IntersectionObserver driven) */
+.reveal-section {
+  opacity: 0;
+  transform: translateY(32px);
+  transition: opacity 700ms var(--ease-editorial), transform 700ms var(--ease-editorial);
+}
+.reveal-section.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-section {
+    transform: none;
+    transition: opacity 250ms linear;
+  }
+  .reveal-section.is-visible {
+    transform: none;
+  }
+  * {
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Editor drop-cap paragraph styling */
+.editorial-drop-cap::first-letter {
+  float: left;
+  font-size: 3.6em;
+  line-height: 0.82;
+  padding-right: 0.14em;
+  padding-top: 0.06em;
+  font-weight: 600;
+  color: #D6533D;
+}
+
+/* Subtle custom scrollbars for editor panels */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-primary);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* Skeleton shimmer */
+@keyframes pulse-editorial {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.9; }
+}
+.skeleton-block {
+  background-color: var(--surface-tertiary);
+  animation: pulse-editorial 1.6s var(--ease-editorial) infinite;
+}
+
+/* Subtle paper texture dot pattern for canvas desk (flat, no gradient) */
+.canvas-desk-surface {
+  background-color: var(--surface-desk);
+}
