@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="container py-5">
+  <div class="py-5" style="max-width: 680px;">
+    <h1 class="display-4 fw-semibold ll-ink mb-4">Design stories<br />Shape perspectives</h1>
+    <p class="fs-5 ll-muted mb-4">
+      LayoutLab is a local Flask editorial studio for composing magazines, broadsheets, brochures, and posters on a Swiss grid with safe JSON persistence and PDF export.
+    </p>
+    <a href="{{ url_for('auth.register') }}" class="btn ll-btn-primary px-4 py-2">Open studio</a>
+  </div>
+</section>
+{% endblock %}
