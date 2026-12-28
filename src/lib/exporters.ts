@@ -85,3 +85,89 @@ export function buildPageSvgString(page: EditorialPage, pageElements: EditorialE
 
     if (el.type === 'image' && el.assetUrl) {
       const absUrl = el.assetUrl.startsWith('http')
+        ? el.assetUrl
+        : `${window.location.origin}${el.assetUrl}`;
+      const clipId = `clip-${el.id}`;
+      if (s.maskKind === 'circle') {
+        defs.push(`<clipPath id="${clipId}"><ellipse cx="${cx}" cy="${cy}" rx="${el.width / 2}" ry="${el.height / 2}" /></clipPath>`);
+      } else if (s.maskKind === 'rounded') {
+        defs.push(`<clipPath id="${clipId}"><rect x="${el.x}" y="${el.y}" width="${el.width}" height="${el.height}" rx="${s.borderRadius ?? 16}" /></clipPath>`);
+      } else if (s.maskKind === 'arch') {
+        const r = el.width / 2;
+        defs.push(`<clipPath id="${clipId}"><path d="M ${el.x} ${el.y + r} A ${r} ${r} 0 0 1 ${el.x + el.width} ${el.y + r} L ${el.x + el.width} ${el.y + el.height} L ${el.x} ${el.y + el.height} Z" /></clipPath>`);
+      } else {
+        defs.push(`<clipPath id="${clipId}"><rect x="${el.x}" y="${el.y}" width="${el.width}" height="${el.height}" /></clipPath>`);
+      }
+      const preserve = s.objectFit === 'contain' ? 'xMidYMid meet' : 'xMidYMid slice';
+      body.push(
+        `<g clip-path="url(#${clipId})" opacity="${opacity}"${transform}><image href="${escapeXml(absUrl)}" x="${el.x}" y="${el.y}" width="${el.width}" height="${el.height}" preserveAspectRatio="${preserve}" /></g>`
+      );
+      return;
+    }
+
+    // Editable text elements
+    const fontFamily = s.fontFamily || 'Manrope';
+    const fontSize = s.fontSize ?? 14;
+    const fontWeight = s.fontWeight ?? 400;
+    const lineHeight = s.lineHeight ?? 1.4;
+    const color = s.color || '#24231F';
+    const textAlign = s.textAlign || 'left';
+    const anchor = textAlign === 'center' ? 'middle' : textAlign === 'right' ? 'end' : 'start';
+    const tx = textAlign === 'center' ? cx : textAlign === 'right' ? el.x + el.width : el.x;
+    const padX = s.paddingX ?? s.padding ?? 0;
+    const padY = s.paddingY ?? s.padding ?? 0;
+
+    if (s.backgroundColor && s.backgroundColor !== 'transparent') {
+      body.push(`<rect x="${el.x}" y="${el.y}" width="${el.width}" height="${el.height}" rx="${s.borderRadius ?? 0}" fill="${escapeXml(s.backgroundColor)}" opacity="${opacity}"${transform} />`);
+    }
+
+    const avgCharWidth = fontSize * 0.52;
+    const maxChars = Math.max(8, Math.floor((el.width - padX * 2) / avgCharWidth));
+    const displayText = s.textTransform === 'uppercase' ? el.content.toUpperCase() : el.content;
+    const lines = wrapLines(displayText, maxChars);
+
+    const tspans = lines
+      .map((line, i) => {
+        const dy = i === 0 ? 0 : fontSize * lineHeight;
+        return `<tspan x="${tx + (textAlign === 'left' ? padX : textAlign === 'right' ? -padX : 0)}" dy="${dy}">${escapeXml(line || ' ')}</tspan>`;
+      })
+      .join('');
+
+    body.push(
+      `<text x="${tx}" y="${el.y + padY + fontSize}" font-family="${escapeXml(fontFamily)}, sans-serif" font-size="${fontSize}" font-weight="${fontWeight}" fill="${escapeXml(color)}" text-anchor="${anchor}" opacity="${opacity}"${transform}>${tspans}</text>`
+    );
+
+    if (el.type === 'quote' && s.attribution) {
+      const ay = el.y + padY + fontSize + lines.length * fontSize * lineHeight + 10;
+      body.push(
+        `<text x="${el.x + padX}" y="${ay}" font-family="Manrope, sans-serif" font-size="11" font-weight="600" fill="#D6533D">${escapeXml(`— ${s.attribution}`)}</text>`
+      );
+    }
+  });
+
+  return [
+    `<?xml version="1.0" encoding="UTF-8"?>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${page.width}" height="${page.height}" viewBox="0 0 ${page.width} ${page.height}">`,
+    `<defs>${defs.join('')}</defs>`,
+    ...body,
+    `</svg>`,
+  ].join('\n');
+}
+
+export function triggerBlobDownload(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function downloadPageSvg(page: EditorialPage, pageElements: EditorialElement[], pubTitle: string): void {
+  const svg = buildPageSvgString(page, pageElements);
+  const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+  triggerBlobDownload(blob, `${slugifyFilename(pubTitle)}_${slugifyFilename(page.name)}.svg`);
+}
+
