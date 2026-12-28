@@ -214,3 +214,110 @@ export interface EditorialAsset {
   createdAt: string;
 }
 
+export interface TemplatePageSeed {
+  name: string;
+  isCover: boolean;
+  width: number;
+  height: number;
+  widthMm: number;
+  heightMm: number;
+  backgroundColor: string;
+  grid: GridConfig;
+  elements: Omit<EditorialElement, 'id' | 'pageId' | 'publicationId' | 'createdAt' | 'updatedAt'>[];
+}
+
+export interface PublicationTemplate {
+  id: string;
+  name: string;
+  category: PublicationCategory;
+  formatId: PageFormatId;
+  description: string;
+  accentColor: string;
+  pageCount: number;
+  coverPreviewUrl?: string;
+  dimensionsLabel: string;
+  pages: TemplatePageSeed[];
+}
+
+export interface UserProfile {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  studioName: string;
+  isGuest?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UserPreferences {
+  userId: string;
+  theme: 'light' | 'dark';
+  defaultFormatId: PageFormatId;
+  showGridByDefault: boolean;
+  showRulersByDefault: boolean;
+  snapEnabled: boolean;
+  snapThreshold: number;
+  autosaveSeconds: number;
+  activeDesignSystemId?: string;
+  updatedAt: string;
+}
+
+export interface ActivityItem {
+  id: string;
+  userId: string;
+  action: string;
+  targetType: 'publication' | 'page' | 'template' | 'export' | 'asset' | 'system' | 'account';
+  targetId?: string;
+  targetName: string;
+  createdAt: string;
+}
+
+export interface PublicationBundle {
+  schemaVersion: string;
+  exportedAt: string;
+  appName: string;
+  publication: Omit<Publication, 'userId'>;
+  pages: EditorialPage[];
+  elements: EditorialElement[];
+  designSystem?: Omit<DesignSystem, 'userId'>;
+}
+
+export type EditorTool =
+  | 'select'
+  | 'hand'
+  | 'heading'
+  | 'text'
+  | 'image'
+  | 'rect'
+  | 'ellipse'
+  | 'line'
+  | 'frame'
+  | 'quote'
+  | 'caption';
+
+export const PAGE_FORMATS: PageFormatPreset[] = [
+  { id: 'magazine-a4', label: 'Magazine A4', width: 595, height: 842, widthMm: 210, heightMm: 297, category: 'Magazine' },
+  { id: 'us-letter', label: 'US Letter', width: 612, height: 792, widthMm: 215.9, heightMm: 279.4, category: 'Report' },
+  { id: 'broadsheet', label: 'Newspaper Broadsheet', width: 720, height: 1020, widthMm: 380, heightMm: 540, category: 'Newspaper' },
+  { id: 'tabloid', label: 'Editorial Tabloid', width: 640, height: 900, widthMm: 280, heightMm: 400, category: 'Newspaper' },
+  { id: 'poster-a3', label: 'Exhibition Poster A3', width: 660, height: 934, widthMm: 297, heightMm: 420, category: 'Poster' },
+  { id: 'brochure-landscape', label: 'Landscape Brochure', width: 842, height: 595, widthMm: 297, heightMm: 210, category: 'Brochure' },
+  { id: 'square-monograph', label: 'Square Monograph', width: 680, height: 680, widthMm: 240, heightMm: 240, category: 'Portfolio' },
+];
+
+export const DEFAULT_GRID: GridConfig = {
+  enabled: true,
+  columns: 6,
+  rows: 6,
+  gutterX: 16,
+  gutterY: 16,
+  marginTop: 40,
+  marginRight: 40,
+  marginBottom: 40,
+  marginLeft: 40,
+  baselineEnabled: false,
+  baselineStep: 12,
+  showMargins: true,
+  color: '#D6533D',
+};
