@@ -92,3 +92,96 @@
   --border-primary: var(--core-paper-300);
   --border-subtle: var(--core-paper-200);
   --border-strong: var(--core-paper-900);
+  --border-accent: var(--core-accent-500);
+  --border-error: var(--core-red-500);
+
+  --text-primary: var(--core-paper-900);
+  --text-secondary: var(--core-paper-700);
+  --text-tertiary: var(--core-paper-600);
+  --text-muted: var(--core-paper-500);
+  --text-inverted: var(--core-paper-50);
+  --text-accent: var(--core-accent-600);
+  --text-success: var(--core-green-700);
+  --text-warning: var(--core-yellow-700);
+  --text-error: var(--core-red-700);
+
+  --action-primary: var(--core-accent-600);
+  --action-primary-hover: var(--core-accent-700);
+  --action-primary-active: var(--core-accent-800);
+  --action-dark: var(--core-paper-900);
+  --action-dark-hover: var(--core-paper-800);
+  --action-secondary: var(--core-paper-150);
+  --action-secondary-hover: var(--core-paper-200);
+
+  --hero-grad-start: #000000;
+  --hero-grad-end: #666666;
+}
+
+.dark {
+  /* Color System — Dark Mode (Strict #000000 / #181818 / #1F1F1F / #272727 / #313131) */
+  --surface-canvas: var(--core-dark-870);
+  --surface-primary: var(--core-dark-850);
+  --surface-primary-hover: var(--core-dark-800);
+  --surface-secondary: var(--core-dark-800);
+  --surface-secondary-subtle: var(--core-dark-750);
+  --surface-tertiary: var(--core-dark-750);
+  --surface-nav: rgba(24, 24, 24, 0.84);
+  --surface-inverted: var(--core-paper-50);
+  --surface-inverted-hover: var(--core-paper-200);
+  --surface-accent-subtle: rgba(214, 83, 61, 0.14);
+  --surface-success-subtle: rgba(45, 106, 79, 0.22);
+  --surface-warning-subtle: rgba(143, 99, 20, 0.22);
+  --surface-error-subtle: rgba(180, 50, 34, 0.22);
+  --surface-desk: #121212;
+
+  --border-primary: #3A3A3A;
+  --border-subtle: #2E2E2E;
+  --border-strong: var(--core-paper-100);
+  --border-accent: var(--core-accent-400);
+  --border-error: #E36B5B;
+
+  --text-primary: #F2EFE8;
+  --text-secondary: #C9C5BC;
+  --text-tertiary: #AAA69D;
+  --text-muted: #8C8880;
+  --text-inverted: #181818;
+  --text-accent: #EE8B79;
+  --text-success: #79C7A3;
+  --text-warning: #E8BC66;
+  --text-error: #F08A7C;
+
+  --action-primary: var(--core-accent-500);
+  --action-primary-hover: var(--core-accent-400);
+  --action-primary-active: var(--core-accent-600);
+  --action-dark: var(--core-paper-50);
+  --action-dark-hover: var(--core-paper-200);
+  --action-secondary: var(--core-dark-800);
+  --action-secondary-hover: var(--core-dark-750);
+
+  --hero-grad-start: #FFFFFF;
+  --hero-grad-end: #9B9B9B;
+}
+
+@layer base {
+  html {
+    font-family: 'Manrope', system-ui, -apple-system, sans-serif;
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
+    font-style: normal;
+  }
+
+  /* No italics anywhere in UI */
+  * {
+    font-style: normal;
+  }
+
