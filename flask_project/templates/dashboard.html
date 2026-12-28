@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+      <h1 class="h2 fw-semibold mb-1">Publications</h1>
+      <p class="ll-muted mb-0">Create and edit publications stored in local JSON files.</p>
+    </div>
+    <form method="post" action="{{ url_for('studio.create_publication') }}" class="d-flex gap-2">
+      <input class="form-control" name="title" placeholder="New publication title" required />
+      <select class="form-select" name="category" style="width: 140px;">
+        <option>Magazine</option>
+        <option>Newspaper</option>
+        <option>Brochure</option>
+        <option>Poster</option>
+        <option>Report</option>
+      </select>
+      <button type="submit" class="btn ll-btn-primary text-nowrap">Create</button>
+    </form>
+  </div>
+  <div class="row g-4">
+    {% for pub in publications %}
+      <div class="col-md-4">
+        <div class="card ll-card p-4 h-100 d-flex flex-column justify-content-between">
+          <div>
+            <p class="small ll-muted mb-1">{{ pub.category }} · {{ pub.page_count }} pages</p>
+            <h2 class="h5 fw-semibold">{{ pub.title }}</h2>
+          </div>
+          <div class="d-flex gap-2 mt-4">
+            <a href="{{ url_for('studio.editor', pub_id=pub.id) }}" class="btn btn-sm ll-btn-primary">Open editor</a>
+            <a href="{{ url_for('studio.export_pdf', pub_id=pub.id) }}" class="btn btn-sm ll-btn-secondary">Export PDF</a>
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <div class="col-12">
+        <div class="card ll-card p-5 text-center ll-muted">No publications yet. Create your first edition above.</div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
