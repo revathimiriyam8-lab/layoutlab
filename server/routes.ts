@@ -237,3 +237,122 @@ const registerSchema = z.object({
   name: z.string().trim().min(2).max(80),
   email: z.string().trim().email().max(160),
   password: z.string().min(8).max(128),
+  studioName: z.string().trim().max(80).optional(),
+  role: z.string().trim().max(60).optional(),
+});
+
+const loginSchema = z.object({
+  email: z.string().trim().email().max(160),
+  password: z.string().min(1).max(128),
+});
+
+const profileUpdateSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  studioName: z.string().trim().max(80).default(''),
+  role: z.string().trim().max(60).default('Editorial Designer'),
+});
+
+const passwordChangeSchema = z.object({
+  currentPassword: z.string().min(1),
+  newPassword: z.string().min(8).max(128),
+});
+
+const publicationCreateSchema = z.object({
+  title: z.string().trim().min(1).max(120),
+  subtitle: z.string().trim().max(160).optional().default(''),
+  category: z.enum(['Magazine', 'Newspaper', 'Fashion', 'Portfolio', 'Brochure', 'Report', 'Poster']).default('Magazine'),
+  formatId: z.enum(['magazine-a4', 'us-letter', 'broadsheet', 'tabloid', 'poster-a3', 'brochure-landscape', 'square-monograph', 'custom']).default('magazine-a4'),
+  issueNumber: z.string().trim().max(24).optional().default('01'),
+  publishDate: z.string().trim().max(24).optional(),
+  description: z.string().trim().max(500).optional().default(''),
+  templateId: z.string().trim().optional(),
+});
+
+const elementSchema = z.object({
+  id: z.string().min(1).max(80),
+  pageId: z.string().min(1).max(80),
+  publicationId: z.string().min(1).max(80),
+  type: z.enum(['text', 'heading', 'image', 'shape', 'line', 'quote', 'caption', 'folio', 'frame']),
+  name: z.string().max(120),
+  x: z.number().finite().min(-4000).max(8000),
+  y: z.number().finite().min(-4000).max(8000),
+  width: z.number().finite().min(1).max(6000),
+  height: z.number().finite().min(1).max(6000),
+  rotation: z.number().finite().min(-360).max(360),
+  zIndex: z.number().int().min(0).max(10000),
+  locked: z.boolean(),
+  hidden: z.boolean(),
+  groupId: z.string().nullable(),
+  content: z.string().max(20000),
+  assetUrl: z.string().max(1000).optional(),
+  assetAlt: z.string().max(300).optional(),
+  style: z.record(z.string(), z.unknown()),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+const pageSchema = z.object({
+  id: z.string().min(1).max(80),
+  publicationId: z.string().min(1).max(80),
+  name: z.string().min(1).max(120),
+  order: z.number().int().min(0).max(500),
+  isCover: z.boolean(),
+  width: z.number().finite().min(100).max(4000),
+  height: z.number().finite().min(100).max(4000),
+  widthMm: z.number().finite().min(10).max(2000),
+  heightMm: z.number().finite().min(10).max(2000),
+  backgroundColor: z.string().max(40),
+  grid: z.object({
+    enabled: z.boolean(),
+    columns: z.number().int().min(1).max(24),
+    rows: z.number().int().min(1).max(24),
+    gutterX: z.number().finite().min(0).max(120),
+    gutterY: z.number().finite().min(0).max(120),
+    marginTop: z.number().finite().min(0).max(300),
+    marginRight: z.number().finite().min(0).max(300),
+    marginBottom: z.number().finite().min(0).max(300),
+    marginLeft: z.number().finite().min(0).max(300),
+    baselineEnabled: z.boolean(),
+    baselineStep: z.number().finite().min(4).max(64),
+    showMargins: z.boolean(),
+    color: z.string().max(40),
+  }),
+  guides: z.array(
+    z.object({
+      id: z.string().max(80),
+      orientation: z.enum(['horizontal', 'vertical']),
+      position: z.number().finite().min(-500).max(5000),
+    })
+  ).max(80),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+function isSafeAssetUrl(url?: string): boolean {
+  if (!url) return true;
+  if (url.startsWith('/src/assets/') || url.startsWith('/uploads/')) return true;
+  if (url.startsWith('https://') || url.startsWith('http://')) return true;
+  return false;
+}
+
+export function createApiRouter(): Router {
+  initSeedFiles();
+  const router = express.Router();
+  router.use(attachOptionalUser);
+  router.use(verifyCsrfOnMutation);
+
+  router.get('/health', (_req, res) => {
+    res.json({ status: 'ok', app: 'LayoutLab' });
+  });
+
+  // --- Auth Routes ---
+  router.get('/auth/me', (req: AuthedRequest, res) => {
+    if (!req.user) {
+      res.json({ user: null, preferences: null });
+      return;
+    }
+    const allPrefs = readJsonFile<UserPreferences[]>(STORE_FILES.preferences, []);
+    const preferences = allPrefs.find((p) => p.userId === req.user!.id) ?? defaultPrefsFor(req.user!.id);
+    res.json({ user: req.user, preferences });
+  });
+
