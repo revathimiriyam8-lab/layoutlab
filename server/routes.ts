@@ -714,3 +714,123 @@ export function createApiRouter(): Router {
         type: 'text',
         name: 'Cover Subtitle',
         x: 40,
+        y: 204,
+        width: Math.min(360, fmt.width - 80),
+        height: 54,
+        rotation: 0,
+        zIndex: 4,
+        locked: false,
+        hidden: false,
+        groupId: null,
+        content: publication.subtitle || 'Double click any element to edit typography, position, and style directly on the page.',
+        style: { fontFamily: 'Manrope', fontSize: 13, fontWeight: 400, lineHeight: 1.55, color: '#524F49' },
+        createdAt: ts,
+        updatedAt: ts,
+      },
+    ];
+
+    const pubs = readJsonFile<Publication[]>(STORE_FILES.publications, []);
+    const pages = readJsonFile<EditorialPage[]>(STORE_FILES.pages, []);
+    const elements = readJsonFile<EditorialElement[]>(STORE_FILES.elements, []);
+
+    pubs.unshift(publication);
+    pages.push(coverPage);
+    elements.push(...starterElements);
+
+    await writeJsonFile(STORE_FILES.publications, pubs);
+    await writeJsonFile(STORE_FILES.pages, pages);
+    await writeJsonFile(STORE_FILES.elements, elements);
+    await logActivity(req.user!.id, 'Created new publication', 'publication', publication.title, publication.id);
+
+    res.status(201).json({ publication, pages: [coverPage], elements: starterElements });
+  });
+
+  router.get('/publications/:id', requireAuth, (req: AuthedRequest, res) => {
+    const pubs = readJsonFile<Publication[]>(STORE_FILES.publications, []);
+    const pub = pubs.find((p) => p.id === req.params.id && p.userId === req.user!.id);
+    if (!pub) {
+      res.status(404).json({ error: 'Publication not found.' });
+      return;
+    }
+    const pages = readJsonFile<EditorialPage[]>(STORE_FILES.pages, [])
+      .filter((pg) => pg.publicationId === pub.id)
+      .sort((a, b) => a.order - b.order);
+    const elements = readJsonFile<EditorialElement[]>(STORE_FILES.elements, [])
+      .filter((el) => el.publicationId === pub.id);
+    res.json({ publication: pub, pages, elements });
+  });
+
+  router.put('/publications/:id', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const pubs = readJsonFile<Publication[]>(STORE_FILES.publications, []);
+    const idx = pubs.findIndex((p) => p.id === req.params.id && p.userId === req.user!.id);
+    if (idx === -1) {
+      res.status(404).json({ error: 'Publication not found.' });
+      return;
+    }
+
+    const bodySchema = z.object({
+      publication: z.object({
+        title: z.string().trim().min(1).max(120).optional(),
+        subtitle: z.string().trim().max(160).optional(),
+        category: z.enum(['Magazine', 'Newspaper', 'Fashion', 'Portfolio', 'Brochure', 'Report', 'Poster']).optional(),
+        issueNumber: z.string().trim().max(24).optional(),
+        publishDate: z.string().trim().max(24).optional(),
+        status: z.enum(['Draft', 'In Review', 'Ready']).optional(),
+        description: z.string().trim().max(500).optional(),
+      }).optional(),
+      pages: z.array(pageSchema).min(1).max(100).optional(),
+      elements: z.array(elementSchema).max(2000).optional(),
+    });
+
+    const parsed = bodySchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Could not validate publication changes. Please try saving again.' });
+      return;
+    }
+
+    const pubId = pubs[idx].id;
+    const ts = nowIso();
+    pubs[idx] = {
+      ...pubs[idx],
+      ...(parsed.data.publication ?? {}),
+      updatedAt: ts,
+    };
+
+    if (parsed.data.pages) {
+      const sanitizedPages: EditorialPage[] = parsed.data.pages.map((pg, order) => ({
+        ...pg,
+        publicationId: pubId,
+        order,
+        updatedAt: ts,
+      }));
+      pubs[idx].coverPageId = sanitizedPages[0]?.id;
+      const allPages = readJsonFile<EditorialPage[]>(STORE_FILES.pages, []).filter((p) => p.publicationId !== pubId);
+      await writeJsonFile(STORE_FILES.pages, [...allPages, ...sanitizedPages]);
+    }
+
+    if (parsed.data.elements) {
+      const sanitizedEls: EditorialElement[] = parsed.data.elements.map((el) => ({
+        ...el,
+        publicationId: pubId,
+        assetUrl: isSafeAssetUrl(el.assetUrl) ? el.assetUrl : undefined,
+        style: el.style as EditorialElement['style'],
+        updatedAt: ts,
+      }));
+      const allEls = readJsonFile<EditorialElement[]>(STORE_FILES.elements, []).filter((e) => e.publicationId !== pubId);
+      await writeJsonFile(STORE_FILES.elements, [...allEls, ...sanitizedEls]);
+    }
+
+    await writeJsonFile(STORE_FILES.publications, pubs);
+    res.json({ publication: pubs[idx], savedAt: ts });
+  });
+
+  router.post('/publications/:id/duplicate', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const pubs = readJsonFile<Publication[]>(STORE_FILES.publications, []);
+    const src = pubs.find((p) => p.id === req.params.id && p.userId === req.user!.id);
+    if (!src) {
+      res.status(404).json({ error: 'Publication not found.' });
+      return;
+    }
+
+    const allPages = readJsonFile<EditorialPage[]>(STORE_FILES.pages, []);
+    const allEls = readJsonFile<EditorialElement[]>(STORE_FILES.elements, []);
