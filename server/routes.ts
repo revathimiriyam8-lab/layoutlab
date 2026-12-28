@@ -834,3 +834,122 @@ export function createApiRouter(): Router {
 
     const allPages = readJsonFile<EditorialPage[]>(STORE_FILES.pages, []);
     const allEls = readJsonFile<EditorialElement[]>(STORE_FILES.elements, []);
+    const srcPages = allPages.filter((pg) => pg.publicationId === src.id).sort((a, b) => a.order - b.order);
+    const srcEls = allEls.filter((el) => el.publicationId === src.id);
+
+    const newPubId = makeId('pub');
+    const ts = nowIso();
+    const pageIdMap = new Map<string, string>();
+    const clonedPages: EditorialPage[] = srcPages.map((pg) => {
+      const nid = makeId('pg');
+      pageIdMap.set(pg.id, nid);
+      return { ...pg, id: nid, publicationId: newPubId, createdAt: ts, updatedAt: ts };
+    });
+    const clonedEls: EditorialElement[] = srcEls.map((el) => ({
+      ...el,
+      id: makeId('el'),
+      publicationId: newPubId,
+      pageId: pageIdMap.get(el.pageId) ?? el.pageId,
+      createdAt: ts,
+      updatedAt: ts,
+    }));
+
+    const newPub: Publication = {
+      ...src,
+      id: newPubId,
+      title: `${src.title} Copy`,
+      status: 'Draft',
+      coverPageId: clonedPages[0]?.id,
+      createdAt: ts,
+      updatedAt: ts,
+    };
+
+    pubs.unshift(newPub);
+    await writeJsonFile(STORE_FILES.publications, pubs);
+    await writeJsonFile(STORE_FILES.pages, [...allPages, ...clonedPages]);
+    await writeJsonFile(STORE_FILES.elements, [...allEls, ...clonedEls]);
+    await logActivity(req.user!.id, 'Duplicated publication', 'publication', newPub.title, newPub.id);
+
+    res.status(201).json({ publication: newPub, pageCount: clonedPages.length });
+  });
+
+  router.delete('/publications/:id', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const pubs = readJsonFile<Publication[]>(STORE_FILES.publications, []);
+    const target = pubs.find((p) => p.id === req.params.id && p.userId === req.user!.id);
+    if (!target) {
+      res.status(404).json({ error: 'Publication not found.' });
+      return;
+    }
+
+    await writeJsonFile(STORE_FILES.publications, pubs.filter((p) => p.id !== target.id));
+    await writeJsonFile(
+      STORE_FILES.pages,
+      readJsonFile<EditorialPage[]>(STORE_FILES.pages, []).filter((pg) => pg.publicationId !== target.id)
+    );
+    await writeJsonFile(
+      STORE_FILES.elements,
+      readJsonFile<EditorialElement[]>(STORE_FILES.elements, []).filter((el) => el.publicationId !== target.id)
+    );
+    await logActivity(req.user!.id, 'Deleted publication', 'publication', target.title);
+    res.json({ ok: true });
+  });
+
+  router.get('/publications/:id/export-json', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const pubs = readJsonFile<Publication[]>(STORE_FILES.publications, []);
+    const pub = pubs.find((p) => p.id === req.params.id && p.userId === req.user!.id);
+    if (!pub) {
+      res.status(404).json({ error: 'Publication not found.' });
+      return;
+    }
+    const pages = readJsonFile<EditorialPage[]>(STORE_FILES.pages, [])
+      .filter((pg) => pg.publicationId === pub.id)
+      .sort((a, b) => a.order - b.order);
+    const elements = readJsonFile<EditorialElement[]>(STORE_FILES.elements, [])
+      .filter((el) => el.publicationId === pub.id);
+
+    const { userId: _ignored, ...pubClean } = pub;
+    const bundle: PublicationBundle = {
+      schemaVersion: '1.0.0',
+      exportedAt: nowIso(),
+      appName: 'LayoutLab',
+      publication: pubClean,
+      pages,
+      elements,
+    };
+
+    await logActivity(req.user!.id, 'Exported editable JSON project', 'export', pub.title, pub.id);
+    res.json(bundle);
+  });
+
+  router.post('/publications/import-json', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const importSchema = z.object({
+      schemaVersion: z.string().optional(),
+      publication: z.object({
+        title: z.string().trim().min(1).max(120),
+        subtitle: z.string().max(160).optional().default(''),
+        category: z.enum(['Magazine', 'Newspaper', 'Fashion', 'Portfolio', 'Brochure', 'Report', 'Poster']).optional().default('Magazine'),
+        formatId: z.enum(['magazine-a4', 'us-letter', 'broadsheet', 'tabloid', 'poster-a3', 'brochure-landscape', 'square-monograph', 'custom']).optional().default('magazine-a4'),
+        issueNumber: z.string().max(24).optional().default('01'),
+        publishDate: z.string().max(24).optional(),
+        description: z.string().max(500).optional().default(''),
+      }),
+      pages: z.array(pageSchema).min(1).max(100),
+      elements: z.array(elementSchema).max(2000),
+    });
+
+    const parsed = importSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid LayoutLab JSON project file. Verify the structure and try again.' });
+      return;
+    }
+
+    const ts = nowIso();
+    const newPubId = makeId('pub');
+    const pageIdMap = new Map<string, string>();
+    const newPages: EditorialPage[] = parsed.data.pages.map((pg, idx) => {
+      const nid = makeId('pg');
+      pageIdMap.set(pg.id, nid);
+      return { ...pg, id: nid, publicationId: newPubId, order: idx, createdAt: ts, updatedAt: ts };
+    });
+
+    const newEls: EditorialElement[] = parsed.data.elements
