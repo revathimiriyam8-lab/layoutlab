@@ -356,3 +356,123 @@ export function createApiRouter(): Router {
     res.json({ user: req.user, preferences });
   });
 
+  router.post('/auth/register', async (req: AuthedRequest, res: Response) => {
+    const parsed = registerSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Please complete all required fields with a valid email and an 8 character password.' });
+      return;
+    }
+
+    const emailNormalized = parsed.data.email.toLowerCase();
+    const users = readJsonFile<StoredUser[]>(STORE_FILES.users, []);
+    if (users.some((u) => u.email.toLowerCase() === emailNormalized)) {
+      res.status(409).json({ error: 'An account with that email already exists. Try signing in instead.' });
+      return;
+    }
+
+    const { hash, salt } = hashPassword(parsed.data.password);
+    const ts = nowIso();
+    const user: StoredUser = {
+      id: makeId('usr'),
+      name: parsed.data.name,
+      email: emailNormalized,
+      role: parsed.data.role || 'Editorial Designer',
+      studioName: parsed.data.studioName || `${parsed.data.name.split(' ')[0]} Studio`,
+      isGuest: false,
+      passwordHash: hash,
+      passwordSalt: salt,
+      createdAt: ts,
+      updatedAt: ts,
+    };
+
+    users.push(user);
+    await writeJsonFile(STORE_FILES.users, users);
+    await seedStarterWorkspace(user.id);
+
+    const token = await createSession(user.id);
+    emitSessionCookie(res, token);
+
+    const allPrefs = readJsonFile<UserPreferences[]>(STORE_FILES.preferences, []);
+    const preferences = allPrefs.find((p) => p.userId === user.id) ?? defaultPrefsFor(user.id);
+    res.status(201).json({ user: toPublicUser(user), preferences });
+  });
+
+  router.post('/auth/login', async (req: AuthedRequest, res: Response) => {
+    const parsed = loginSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Enter your email address and password to continue.' });
+      return;
+    }
+
+    const emailNormalized = parsed.data.email.toLowerCase();
+    const users = readJsonFile<StoredUser[]>(STORE_FILES.users, []);
+    const user = users.find((u) => u.email.toLowerCase() === emailNormalized);
+
+    if (!user || !verifyPassword(parsed.data.password, user.passwordSalt, user.passwordHash)) {
+      res.status(401).json({ error: 'Email or password does not match our records.' });
+      return;
+    }
+
+    const token = await createSession(user.id);
+    emitSessionCookie(res, token);
+
+    const allPrefs = readJsonFile<UserPreferences[]>(STORE_FILES.preferences, []);
+    const preferences = allPrefs.find((p) => p.userId === user.id) ?? defaultPrefsFor(user.id);
+    res.json({ user: toPublicUser(user), preferences });
+  });
+
+  router.post('/auth/guest', async (_req: AuthedRequest, res: Response) => {
+    const guestId = makeId('guest');
+    const ts = nowIso();
+    const randomPw = crypto.randomBytes(24).toString('hex');
+    const { hash, salt } = hashPassword(randomPw);
+
+    const user: StoredUser = {
+      id: guestId,
+      name: 'Guest Editor',
+      email: `${guestId}@workspace.local`,
+      role: 'Guest Designer',
+      studioName: 'LayoutLab Desk',
+      isGuest: true,
+      passwordHash: hash,
+      passwordSalt: salt,
+      createdAt: ts,
+      updatedAt: ts,
+    };
+
+    const users = readJsonFile<StoredUser[]>(STORE_FILES.users, []);
+    users.push(user);
+    await writeJsonFile(STORE_FILES.users, users);
+    await seedStarterWorkspace(user.id);
+
+    const token = await createSession(user.id);
+    emitSessionCookie(res, token);
+
+    const allPrefs = readJsonFile<UserPreferences[]>(STORE_FILES.preferences, []);
+    const preferences = allPrefs.find((p) => p.userId === user.id) ?? defaultPrefsFor(user.id);
+    res.status(201).json({ user: toPublicUser(user), preferences });
+  });
+
+  router.post('/auth/logout', async (req: AuthedRequest, res: Response) => {
+    if (req.sessionToken) {
+      await revokeSession(req.sessionToken);
+    }
+    clearSessionCookie(res);
+    res.json({ ok: true });
+  });
+
+  // --- Public Templates ---
+  router.get('/templates', (_req, res) => {
+    const templates = readJsonFile<PublicationTemplate[]>(STORE_FILES.templates, BUILT_IN_TEMPLATES);
+    res.json({ templates });
+  });
+
+  // --- Protected Profile & Preferences ---
+  router.put('/profile', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const parsed = profileUpdateSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Please provide a valid display name.' });
+      return;
+    }
+    const users = readJsonFile<StoredUser[]>(STORE_FILES.users, []);
+    const idx = users.findIndex((u) => u.id === req.user!.id);
