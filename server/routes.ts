@@ -595,3 +595,122 @@ export function createApiRouter(): Router {
       return;
     }
 
+    if (parsed.data.templateId) {
+      const templates = readJsonFile<PublicationTemplate[]>(STORE_FILES.templates, BUILT_IN_TEMPLATES);
+      const tpl = templates.find((t) => t.id === parsed.data.templateId);
+      if (!tpl) {
+        res.status(404).json({ error: 'Selected template was not found.' });
+        return;
+      }
+      const created = await instantiateTemplateForUser(req.user!.id, tpl, parsed.data.title);
+      await logActivity(req.user!.id, `Created from ${tpl.name} template`, 'publication', created.publication.title, created.publication.id);
+      res.status(201).json(created);
+      return;
+    }
+
+    const fmt = PAGE_FORMATS.find((f) => f.id === parsed.data.formatId) ?? PAGE_FORMATS[0];
+    const ts = nowIso();
+    const pubId = makeId('pub');
+    const pageId = makeId('pg');
+
+    const publication: Publication = {
+      id: pubId,
+      userId: req.user!.id,
+      title: parsed.data.title,
+      subtitle: parsed.data.subtitle,
+      category: parsed.data.category,
+      formatId: fmt.id,
+      issueNumber: parsed.data.issueNumber,
+      publishDate: parsed.data.publishDate || ts.slice(0, 10),
+      status: 'Draft',
+      description: parsed.data.description,
+      coverPageId: pageId,
+      createdAt: ts,
+      updatedAt: ts,
+    };
+
+    const coverPage: EditorialPage = {
+      id: pageId,
+      publicationId: pubId,
+      name: 'Cover',
+      order: 0,
+      isCover: true,
+      width: fmt.width,
+      height: fmt.height,
+      widthMm: fmt.widthMm,
+      heightMm: fmt.heightMm,
+      backgroundColor: '#E9E4DA',
+      grid: { ...DEFAULT_GRID },
+      guides: [],
+      createdAt: ts,
+      updatedAt: ts,
+    };
+
+    const starterElements: EditorialElement[] = [
+      {
+        id: makeId('el'),
+        pageId,
+        publicationId: pubId,
+        type: 'folio',
+        name: 'Edition Metadata',
+        x: 40,
+        y: 36,
+        width: fmt.width - 80,
+        height: 20,
+        rotation: 0,
+        zIndex: 1,
+        locked: false,
+        hidden: false,
+        groupId: null,
+        content: `Issue ${publication.issueNumber}   ·   ${publication.category}   ·   ${publication.publishDate}`,
+        style: { fontFamily: 'Manrope', fontSize: 10, fontWeight: 500, letterSpacing: 0.04, color: '#524F49' },
+        createdAt: ts,
+        updatedAt: ts,
+      },
+      {
+        id: makeId('el'),
+        pageId,
+        publicationId: pubId,
+        type: 'line',
+        name: 'Top Rule',
+        x: 40,
+        y: 62,
+        width: fmt.width - 80,
+        height: 2,
+        rotation: 0,
+        zIndex: 2,
+        locked: false,
+        hidden: false,
+        groupId: null,
+        content: '',
+        style: { backgroundColor: '#24231F', strokeWidth: 2, lineDirection: 'horizontal' },
+        createdAt: ts,
+        updatedAt: ts,
+      },
+      {
+        id: makeId('el'),
+        pageId,
+        publicationId: pubId,
+        type: 'heading',
+        name: 'Cover Title',
+        x: 40,
+        y: 84,
+        width: fmt.width - 80,
+        height: 112,
+        rotation: 0,
+        zIndex: 3,
+        locked: false,
+        hidden: false,
+        groupId: null,
+        content: publication.title,
+        style: { fontFamily: 'Manrope', fontSize: 52, fontWeight: 700, lineHeight: 1.02, letterSpacing: -0.03, color: '#24231F' },
+        createdAt: ts,
+        updatedAt: ts,
+      },
+      {
+        id: makeId('el'),
+        pageId,
+        publicationId: pubId,
+        type: 'text',
+        name: 'Cover Subtitle',
+        x: 40,
