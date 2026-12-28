@@ -95,3 +95,99 @@ def create_publication():
     write_json(FILES["pages"], pages)
     write_json(FILES["elements"], elements)
     return redirect(url_for("studio.editor", pub_id=pub_id))
+
+
+@studio_bp.route("/editor/<pub_id>")
+@login_required
+def editor(pub_id: str):
+    uid = session["user_id"]
+    pubs = read_json(FILES["publications"], [])
+    pub = next((p for p in pubs if p["id"] == pub_id and p["user_id"] == uid), None)
+    if not pub:
+        abort(404)
+    pages = sorted(
+        [pg for pg in read_json(FILES["pages"], []) if pg["publication_id"] == pub_id],
+        key=lambda x: x["order"],
+    )
+    elements = [el for el in read_json(FILES["elements"], []) if el["publication_id"] == pub_id]
+    return render_template("editor.html", publication=pub, pages=pages, elements=elements)
+
+
+@studio_bp.route("/api/publications/<pub_id>/save", methods=["POST"])
+@login_required
+def save_publication(pub_id: str):
+    uid = session["user_id"]
+    pubs = read_json(FILES["publications"], [])
+    pub = next((p for p in pubs if p["id"] == pub_id and p["user_id"] == uid), None)
+    if not pub:
+        return jsonify({"error": "Not found"}), 404
+
+    payload = request.get_json(silent=True) or {}
+    if "title" in payload:
+        pub["title"] = str(payload["title"])[:120]
+    pub["updated_at"] = _now()
+    write_json(FILES["publications"], pubs)
+
+    if "pages" in payload and isinstance(payload["pages"], list):
+        others = [pg for pg in read_json(FILES["pages"], []) if pg["publication_id"] != pub_id]
+        write_json(FILES["pages"], others + payload["pages"])
+
+    if "elements" in payload and isinstance(payload["elements"], list):
+        others = [el for el in read_json(FILES["elements"], []) if el["publication_id"] != pub_id]
+        write_json(FILES["elements"], others + payload["elements"])
+
+    return jsonify({"saved_at": pub["updated_at"]})
+
+
+@studio_bp.route("/api/publications/<pub_id>/export-pdf")
+@login_required
+def export_pdf(pub_id: str):
+    uid = session["user_id"]
+    pubs = read_json(FILES["publications"], [])
+    pub = next((p for p in pubs if p["id"] == pub_id and p["user_id"] == uid), None)
+    if not pub:
+        abort(404)
+
+    pages = sorted(
+        [pg for pg in read_json(FILES["pages"], []) if pg["publication_id"] == pub_id],
+        key=lambda x: x["order"],
+    )
+    elements = [el for el in read_json(FILES["elements"], []) if el["publication_id"] == pub_id]
+
+    buf = io.BytesIO()
+    first = pages[0] if pages else {"width": 595, "height": 842}
+    c = pdf_canvas.Canvas(buf, pagesize=(first["width"], first["height"]))
+
+    for pg in pages:
+        c.setPageSize((pg["width"], pg["height"]))
+        c.setFillColor(pg.get("background_color", "#E9E4DA"))
+        c.rect(0, 0, pg["width"], pg["height"], fill=1, stroke=0)
+
+        for el in [e for e in elements if e["page_id"] == pg["id"]]:
+            y_pdf = pg["height"] - el.get("y", 0) - el.get("font_size", 16)
+            if el.get("type") in ("heading", "text"):
+                c.setFillColor(el.get("color", "#24231F"))
+                c.setFont("Helvetica-Bold" if el["type"] == "heading" else "Helvetica", el.get("font_size", 14))
+                c.drawString(el.get("x", 40), y_pdf, str(el.get("content", "")))
+            elif el.get("type") == "shape":
+                c.setFillColor(el.get("color", "#D6533D"))
+                c.rect(el.get("x", 40), pg["height"] - el.get("y", 0) - el.get("height", 80), el.get("width", 120), el.get("height", 80), fill=1, stroke=0)
+        c.showPage()
+
+    c.save()
+    buf.seek(0)
+    return send_file(buf, mimetype="application/pdf", as_attachment=True, download_name=f"{pub_id}.pdf")
+
+
+@studio_bp.route("/api/assets/upload", methods=["POST"])
+@login_required
+def upload_asset():
+    file = request.files.get("file")
+    if not file or not file.filename:
+        return jsonify({"error": "No image provided"}), 400
+    ext = os.path.splitext(file.filename)[1].lower()
+    if ext not in ALLOWED_EXTS:
+        return jsonify({"error": "Unsupported image format"}), 400
+    safe_name = f"{uuid.uuid4().hex}{ext}"
+    file.save(UPLOADS_DIR / safe_name)
+    return jsonify({"url": f"/uploads/{safe_name}", "name": file.filename}), 201
