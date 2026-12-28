@@ -1,0 +1,94 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ============================================================================
+   LAYOUTLAB — TWO-LAYER DESIGN TOKEN SYSTEM
+   Layer 1: Core Colors (Paper #E9E4DA, Ink #24231F, Vermilion #D6533D, Stone #AAA69D)
+   Layer 2: Color System (Semantic roles with Light & Dark modes)
+   Spacing, Radius & Named Text Styles strictly following Swiss Editorial spec
+   ============================================================================ */
+
+:root {
+  /* Core Colors — Paper / Warm Editorial Neutrals */
+  --core-paper-00: #F8F6F1;
+  --core-paper-50: #F2EFE8;
+  --core-paper-100: #E9E4DA;
+  --core-paper-150: #E1DBD0;
+  --core-paper-200: #D7D0C3;
+  --core-paper-300: #C3BCB0;
+  --core-paper-400: #AAA69D;
+  --core-paper-500: #8D8980;
+  --core-paper-600: #6E6A62;
+  --core-paper-700: #524F49;
+  --core-paper-800: #393732;
+  --core-paper-850: #2C2B26;
+  --core-paper-900: #24231F;
+  --core-paper-950: #181815;
+  --core-paper-1000: #0F0F0D;
+
+  /* Core Colors — Vermilion Accent */
+  --core-accent-50: #FCF1EE;
+  --core-accent-100: #F7DCD6;
+  --core-accent-200: #EEB4A8;
+  --core-accent-300: #E38471;
+  --core-accent-400: #DC6A56;
+  --core-accent-500: #D6533D;
+  --core-accent-600: #B8422E;
+  --core-accent-700: #933323;
+  --core-accent-800: #6F251A;
+
+  /* Core Colors — Semantic */
+  --core-green-100: #E5EFE8;
+  --core-green-500: #2D6A4F;
+  --core-green-700: #1E4A36;
+  --core-yellow-100: #F5ECD8;
+  --core-yellow-500: #8F6314;
+  --core-yellow-700: #6B490E;
+  --core-red-100: #F8E3DF;
+  --core-red-500: #B43222;
+  --core-red-700: #8C2518;
+
+  /* Core Dark Allowed Surfaces */
+  --core-dark-000: #000000;
+  --core-dark-870: #181818;
+  --core-dark-850: #1F1F1F;
+  --core-dark-800: #272727;
+  --core-dark-750: #313131;
+
+  /* Spacing tokens */
+  --space-0: 0px;
+  --space-25: 2px;
+  --space-50: 4px;
+  --space-75: 8px;
+  --space-100: 12px;
+  --space-200: 16px;
+  --space-300: 24px;
+  --space-400: 32px;
+  --space-500: 40px;
+  --space-600: 48px;
+  --space-700: 64px;
+  --space-800: 80px;
+  --space-900: 96px;
+
+  /* Motion curve */
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Color System — Light Mode (Paper & Ink) */
+  --surface-canvas: var(--core-paper-100);
+  --surface-primary: var(--core-paper-50);
+  --surface-primary-hover: var(--core-paper-150);
+  --surface-secondary: var(--core-paper-00);
+  --surface-secondary-subtle: var(--core-paper-150);
+  --surface-tertiary: var(--core-paper-200);
+  --surface-nav: rgba(242, 239, 232, 0.84);
+  --surface-inverted: var(--core-paper-900);
+  --surface-inverted-hover: var(--core-paper-800);
+  --surface-accent-subtle: var(--core-accent-50);
+  --surface-success-subtle: var(--core-green-100);
+  --surface-warning-subtle: var(--core-yellow-100);
+  --surface-error-subtle: var(--core-red-100);
+  --surface-desk: #DCD6CA;
+
+  --border-primary: var(--core-paper-300);
+  --border-subtle: var(--core-paper-200);
+  --border-strong: var(--core-paper-900);
