@@ -185,3 +185,97 @@
     font-style: normal;
   }
 
+  /* Accessible visible focus rings */
+  :focus-visible {
+    outline: 2px solid var(--border-accent);
+    outline-offset: 2px;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+}
+
+/* ============================================================================
+   NAMED TEXT STYLES (Tailwind Default Scale Steps Only)
+   ============================================================================ */
+.heading-1 {
+  font-size: 3.75rem; /* 60px text-6xl */
+  line-height: 1;     /* 60px */
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+@media (max-width: 768px) {
+  .heading-1 {
+    font-size: 2.25rem; /* 36px text-4xl */
+    line-height: 2.5rem; /* 40px */
+  }
+}
+.heading-2 {
+  font-size: 3rem;    /* 48px text-5xl */
+  line-height: 1;     /* 48px */
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+@media (max-width: 768px) {
+  .heading-2 {
+    font-size: 1.875rem; /* 30px text-3xl */
+    line-height: 2.25rem; /* 36px */
+  }
+}
+.heading-3 {
+  font-size: 2.25rem; /* 36px text-4xl */
+  line-height: 2.5rem; /* 40px */
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.heading-4 {
+  font-size: 1.875rem; /* 30px text-3xl */
+  line-height: 2.25rem; /* 36px */
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.heading-5 {
+  font-size: 1.5rem; /* 24px text-2xl */
+  line-height: 2rem; /* 32px */
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.heading-6 {
+  font-size: 1.25rem; /* 20px text-xl */
+  line-height: 1.75rem; /* 28px */
+  font-weight: 600;
+}
+
+.title-1 { font-size: 1.25rem; line-height: 1.75rem; font-weight: 500; }
+.title-2 { font-size: 1.125rem; line-height: 1.75rem; font-weight: 500; }
+.title-3 { font-size: 1rem; line-height: 1.5rem; font-weight: 500; }
+.title-4 { font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; }
+.title-5 { font-size: 0.75rem; line-height: 1rem; font-weight: 500; }
+
+.body-1 { font-size: 1rem; line-height: 1.5rem; font-weight: 600; }
+.body-2 { font-size: 1rem; line-height: 1.5rem; font-weight: 500; }
+.body-3 { font-size: 1rem; line-height: 1.5rem; font-weight: 400; text-wrap: pretty; }
+.body-4 { font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; }
+.body-5 { font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; }
+.body-6 { font-size: 0.875rem; line-height: 1.25rem; font-weight: 400; text-wrap: pretty; }
+
+.button-lg { font-size: 1.125rem; line-height: 1.75rem; font-weight: 600; }
+.button-md { font-size: 1rem; line-height: 1.5rem; font-weight: 600; }
+.button-sm { font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; }
+.button-xsm { font-size: 0.75rem; line-height: 1rem; font-weight: 600; }
+
+.caption-1 { font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; }
+.caption-2 { font-size: 0.875rem; line-height: 1.25rem; font-weight: 400; }
+.caption-3 { font-size: 0.75rem; line-height: 1rem; font-weight: 600; }
+.caption-4 { font-size: 0.75rem; line-height: 1rem; font-weight: 500; }
+.caption-5 { font-size: 0.75rem; line-height: 1rem; font-weight: 400; }
+
+.font-mono-num {
