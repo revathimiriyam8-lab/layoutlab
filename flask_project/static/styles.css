@@ -1,0 +1,21 @@
+:root {
+  --ll-paper: #E9E4DA;
+  --ll-surface: #F2EFE8;
+  --ll-ink: #24231F;
+  --ll-accent: #D6533D;
+  --ll-stone: #AAA69D;
+  --ll-border: #C3BCB0;
+}
+body {
+  font-family: 'Manrope', sans-serif;
+  background-color: var(--ll-paper);
+  color: var(--ll-ink);
+}
+.ll-nav { background-color: var(--ll-surface); border-color: var(--ll-border) !important; }
+.ll-brand, .ll-ink { color: var(--ll-ink); }
+.ll-muted { color: #524F49; }
+.ll-card { background-color: #F6F3ED; border: 1px solid var(--ll-border); border-radius: 12px; }
+.ll-desk { background-color: #DCD6CA; }
+.ll-btn-primary { background-color: #B8422E; color: #FFFFFF; border: none; border-radius: 6px; font-weight: 600; }
+.ll-btn-primary:hover { background-color: #933323; color: #FFFFFF; }
+.ll-btn-secondary { background-color: #F6F3ED; color: var(--ll-ink); border: 1px solid var(--ll-border); border-radius: 6px; font-weight: 500; }
