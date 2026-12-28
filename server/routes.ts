@@ -476,3 +476,122 @@ export function createApiRouter(): Router {
     }
     const users = readJsonFile<StoredUser[]>(STORE_FILES.users, []);
     const idx = users.findIndex((u) => u.id === req.user!.id);
+    if (idx === -1) {
+      res.status(404).json({ error: 'Account not found.' });
+      return;
+    }
+    users[idx] = {
+      ...users[idx],
+      name: parsed.data.name,
+      studioName: parsed.data.studioName,
+      role: parsed.data.role,
+      updatedAt: nowIso(),
+    };
+    await writeJsonFile(STORE_FILES.users, users);
+    await logActivity(req.user!.id, 'Updated profile settings', 'account', parsed.data.name);
+    res.json({ user: toPublicUser(users[idx]) });
+  });
+
+  router.put('/profile/password', requireAuth, async (req: AuthedRequest, res: Response) => {
+    if (req.user!.isGuest) {
+      res.status(400).json({ error: 'Create a full account before changing a password.' });
+      return;
+    }
+    const parsed = passwordChangeSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'New password must be at least 8 characters long.' });
+      return;
+    }
+    const users = readJsonFile<StoredUser[]>(STORE_FILES.users, []);
+    const idx = users.findIndex((u) => u.id === req.user!.id);
+    if (idx === -1 || !verifyPassword(parsed.data.currentPassword, users[idx].passwordSalt, users[idx].passwordHash)) {
+      res.status(400).json({ error: 'Current password is incorrect.' });
+      return;
+    }
+    const { hash, salt } = hashPassword(parsed.data.newPassword);
+    users[idx].passwordHash = hash;
+    users[idx].passwordSalt = salt;
+    users[idx].updatedAt = nowIso();
+    await writeJsonFile(STORE_FILES.users, users);
+    await logActivity(req.user!.id, 'Updated account password', 'account', req.user!.email);
+    res.json({ ok: true });
+  });
+
+  router.get('/preferences', requireAuth, (req: AuthedRequest, res) => {
+    const allPrefs = readJsonFile<UserPreferences[]>(STORE_FILES.preferences, []);
+    const prefs = allPrefs.find((p) => p.userId === req.user!.id) ?? defaultPrefsFor(req.user!.id);
+    res.json({ preferences: prefs });
+  });
+
+  router.put('/preferences', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const prefsSchema = z.object({
+      theme: z.enum(['light', 'dark']).optional(),
+      defaultFormatId: z.enum(['magazine-a4', 'us-letter', 'broadsheet', 'tabloid', 'poster-a3', 'brochure-landscape', 'square-monograph', 'custom']).optional(),
+      showGridByDefault: z.boolean().optional(),
+      showRulersByDefault: z.boolean().optional(),
+      snapEnabled: z.boolean().optional(),
+      snapThreshold: z.number().int().min(2).max(24).optional(),
+      autosaveSeconds: z.number().int().min(2).max(60).optional(),
+      activeDesignSystemId: z.string().optional(),
+    });
+    const parsed = prefsSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid preference settings.' });
+      return;
+    }
+
+    const allPrefs = readJsonFile<UserPreferences[]>(STORE_FILES.preferences, []);
+    const idx = allPrefs.findIndex((p) => p.userId === req.user!.id);
+    const current = idx >= 0 ? allPrefs[idx] : defaultPrefsFor(req.user!.id);
+    const updated: UserPreferences = {
+      ...current,
+      ...parsed.data,
+      userId: req.user!.id,
+      updatedAt: nowIso(),
+    };
+    if (idx >= 0) allPrefs[idx] = updated;
+    else allPrefs.push(updated);
+    await writeJsonFile(STORE_FILES.preferences, allPrefs);
+    res.json({ preferences: updated });
+  });
+
+  // --- Dashboard Activity ---
+  router.get('/activity', requireAuth, (req: AuthedRequest, res) => {
+    const all = readJsonFile<ActivityItem[]>(STORE_FILES.activity, []);
+    res.json({ activity: all.filter((a) => a.userId === req.user!.id).slice(0, 20) });
+  });
+
+  // --- Publications CRUD ---
+  router.get('/publications', requireAuth, (req: AuthedRequest, res) => {
+    const pubs = readJsonFile<Publication[]>(STORE_FILES.publications, [])
+      .filter((p) => p.userId === req.user!.id)
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    const pages = readJsonFile<EditorialPage[]>(STORE_FILES.pages, []);
+    const elements = readJsonFile<EditorialElement[]>(STORE_FILES.elements, []);
+
+    const enriched = pubs.map((pub) => {
+      const pubPages = pages
+        .filter((pg) => pg.publicationId === pub.id)
+        .sort((a, b) => a.order - b.order);
+      const cover = pubPages[0] ?? null;
+      const pubEls = elements.filter((el) => el.publicationId === pub.id);
+      const coverEls = cover ? pubEls.filter((el) => el.pageId === cover.id) : [];
+      return {
+        ...pub,
+        pageCount: pubPages.length,
+        elementCount: pubEls.length,
+        coverPage: cover,
+        coverElements: coverEls,
+      };
+    });
+
+    res.json({ publications: enriched });
+  });
+
+  router.post('/publications', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const parsed = publicationCreateSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Please enter a valid publication title.' });
+      return;
+    }
+
