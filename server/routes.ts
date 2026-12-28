@@ -953,3 +953,122 @@ export function createApiRouter(): Router {
     });
 
     const newEls: EditorialElement[] = parsed.data.elements
+      .filter((el) => pageIdMap.has(el.pageId))
+      .map((el) => ({
+        ...el,
+        id: makeId('el'),
+        publicationId: newPubId,
+        pageId: pageIdMap.get(el.pageId)!,
+        assetUrl: isSafeAssetUrl(el.assetUrl) ? el.assetUrl : undefined,
+        style: el.style as EditorialElement['style'],
+        createdAt: ts,
+        updatedAt: ts,
+      }));
+
+    const newPub: Publication = {
+      id: newPubId,
+      userId: req.user!.id,
+      title: parsed.data.publication.title,
+      subtitle: parsed.data.publication.subtitle,
+      category: parsed.data.publication.category,
+      formatId: parsed.data.publication.formatId,
+      issueNumber: parsed.data.publication.issueNumber,
+      publishDate: parsed.data.publication.publishDate || ts.slice(0, 10),
+      status: 'Draft',
+      description: parsed.data.publication.description,
+      coverPageId: newPages[0]?.id,
+      createdAt: ts,
+      updatedAt: ts,
+    };
+
+    const pubs = readJsonFile<Publication[]>(STORE_FILES.publications, []);
+    const allPages = readJsonFile<EditorialPage[]>(STORE_FILES.pages, []);
+    const allEls = readJsonFile<EditorialElement[]>(STORE_FILES.elements, []);
+
+    pubs.unshift(newPub);
+    await writeJsonFile(STORE_FILES.publications, pubs);
+    await writeJsonFile(STORE_FILES.pages, [...allPages, ...newPages]);
+    await writeJsonFile(STORE_FILES.elements, [...allEls, ...newEls]);
+    await logActivity(req.user!.id, 'Imported JSON project', 'publication', newPub.title, newPub.id);
+
+    res.status(201).json({ publication: newPub, pages: newPages, elements: newEls });
+  });
+
+  router.post('/activity/export', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const schema = z.object({
+      format: z.enum(['PDF', 'PNG', 'SVG', 'JSON']),
+      publicationTitle: z.string().max(120),
+      publicationId: z.string().max(80).optional(),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid export log request.' });
+      return;
+    }
+    await logActivity(
+      req.user!.id,
+      `Exported ${parsed.data.format}`,
+      'export',
+      parsed.data.publicationTitle,
+      parsed.data.publicationId
+    );
+    res.json({ ok: true });
+  });
+
+  // --- Assets Upload & Library ---
+  router.get('/assets', requireAuth, (req: AuthedRequest, res) => {
+    const all = readJsonFile<EditorialAsset[]>(STORE_FILES.assets, BUILT_IN_ASSETS);
+    const mine = all.filter((a) => a.isBuiltIn || a.userId === req.user!.id);
+    res.json({ assets: mine });
+  });
+
+  router.post('/assets/upload', requireAuth, (req: AuthedRequest, res: Response) => {
+    upload.single('file')(req, res, async (err: unknown) => {
+      if (err) {
+        const message = err instanceof Error ? err.message : 'Upload failed. Verify image format and 10 MB size limit.';
+        res.status(400).json({ error: message });
+        return;
+      }
+      if (!req.file) {
+        res.status(400).json({ error: 'Please select an image file to upload.' });
+        return;
+      }
+
+      const displayName = (typeof req.body?.name === 'string' && req.body.name.trim())
+        ? req.body.name.trim().slice(0, 80)
+        : path.parse(req.file.originalname).name.slice(0, 80);
+
+      const asset: EditorialAsset = {
+        id: makeId('ast'),
+        userId: req.user!.id,
+        name: displayName,
+        filename: req.file.filename,
+        url: `/uploads/${req.file.filename}`,
+        mimeType: req.file.mimetype,
+        sizeBytes: req.file.size,
+        width: 1200,
+        height: 900,
+        alt: displayName,
+        category: 'Uploads',
+        isBuiltIn: false,
+        createdAt: nowIso(),
+      };
+
+      const all = readJsonFile<EditorialAsset[]>(STORE_FILES.assets, BUILT_IN_ASSETS);
+      all.unshift(asset);
+      await writeJsonFile(STORE_FILES.assets, all);
+      await logActivity(req.user!.id, 'Uploaded image asset', 'asset', asset.name, asset.id);
+
+      res.status(201).json({ asset });
+    });
+  });
+
+  router.delete('/assets/:id', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const all = readJsonFile<EditorialAsset[]>(STORE_FILES.assets, BUILT_IN_ASSETS);
+    const target = all.find((a) => a.id === req.params.id);
+    if (!target || target.isBuiltIn || target.userId !== req.user!.id) {
+      res.status(404).json({ error: 'Uploaded asset not found.' });
+      return;
+    }
+    try {
+      const filePath = resolveSafeFile(UPLOADS_DIR, target.filename);
