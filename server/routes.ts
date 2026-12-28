@@ -1072,3 +1072,122 @@ export function createApiRouter(): Router {
     }
     try {
       const filePath = resolveSafeFile(UPLOADS_DIR, target.filename);
+      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+    } catch {
+      // Ignore missing physical file
+    }
+    await writeJsonFile(STORE_FILES.assets, all.filter((a) => a.id !== target.id));
+    res.json({ ok: true });
+  });
+
+  // --- Design Systems ---
+  router.get('/design-systems', requireAuth, (req: AuthedRequest, res) => {
+    const all = readJsonFile<DesignSystem[]>(STORE_FILES.designSystems, []);
+    let mine = all.filter((ds) => ds.userId === req.user!.id);
+    if (mine.length === 0) {
+      const ts = nowIso();
+      const seeded: DesignSystem = {
+        ...BUILT_IN_DESIGN_SYSTEM,
+        id: makeId('ds'),
+        userId: req.user!.id,
+        createdAt: ts,
+        updatedAt: ts,
+      };
+      all.push(seeded);
+      void writeJsonFile(STORE_FILES.designSystems, all);
+      mine = [seeded];
+    }
+    res.json({ designSystems: mine });
+  });
+
+  router.put('/design-systems/:id', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const schema = z.object({
+      name: z.string().trim().min(1).max(80),
+      description: z.string().max(300).default(''),
+      swatches: z.array(z.object({
+        id: z.string().max(60),
+        name: z.string().max(60),
+        hex: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+        role: z.string().max(100),
+      })).max(24),
+      typeStyles: z.array(z.object({
+        id: z.string().max(60),
+        name: z.string().max(60),
+        fontFamily: z.string().max(60),
+        fontSize: z.number().finite().min(7).max(160),
+        fontWeight: z.union([z.literal(400), z.literal(500), z.literal(600), z.literal(700)]),
+        lineHeight: z.number().finite().min(0.8).max(3),
+        letterSpacing: z.number().finite().min(-0.1).max(0.5),
+        textTransform: z.enum(['none', 'uppercase', 'capitalize']),
+        color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+        sample: z.string().max(240),
+      })).max(20),
+      spacingScale: z.array(z.number().int().min(0).max(200)).max(16),
+      defaultGrid: pageSchema.shape.grid,
+    });
+
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Check your swatch colors and typography values before saving.' });
+      return;
+    }
+
+    const all = readJsonFile<DesignSystem[]>(STORE_FILES.designSystems, []);
+    const idx = all.findIndex((ds) => ds.id === req.params.id && ds.userId === req.user!.id);
+    if (idx === -1) {
+      res.status(404).json({ error: 'Design system not found.' });
+      return;
+    }
+
+    all[idx] = {
+      ...all[idx],
+      ...parsed.data,
+      updatedAt: nowIso(),
+    };
+    await writeJsonFile(STORE_FILES.designSystems, all);
+    await logActivity(req.user!.id, 'Updated design system', 'system', all[idx].name, all[idx].id);
+    res.json({ designSystem: all[idx] });
+  });
+
+  router.post('/design-systems', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const name = typeof req.body?.name === 'string' && req.body.name.trim()
+      ? req.body.name.trim().slice(0, 80)
+      : 'Custom Editorial System';
+    const ts = nowIso();
+    const ds: DesignSystem = {
+      ...BUILT_IN_DESIGN_SYSTEM,
+      id: makeId('ds'),
+      userId: req.user!.id,
+      name,
+      isDefault: false,
+      createdAt: ts,
+      updatedAt: ts,
+    };
+    const all = readJsonFile<DesignSystem[]>(STORE_FILES.designSystems, []);
+    all.push(ds);
+    await writeJsonFile(STORE_FILES.designSystems, all);
+    res.status(201).json({ designSystem: ds });
+  });
+
+  router.get('/backup/workspace', requireAuth, (req: AuthedRequest, res) => {
+    const pubs = readJsonFile<Publication[]>(STORE_FILES.publications, []).filter((p) => p.userId === req.user!.id);
+    const pubIds = new Set(pubs.map((p) => p.id));
+    const pages = readJsonFile<EditorialPage[]>(STORE_FILES.pages, []).filter((pg) => pubIds.has(pg.publicationId));
+    const elements = readJsonFile<EditorialElement[]>(STORE_FILES.elements, []).filter((el) => pubIds.has(el.publicationId));
+    const systems = readJsonFile<DesignSystem[]>(STORE_FILES.designSystems, []).filter((ds) => ds.userId === req.user!.id);
+    const prefs = readJsonFile<UserPreferences[]>(STORE_FILES.preferences, []).find((p) => p.userId === req.user!.id);
+
+    res.json({
+      schemaVersion: '1.0.0',
+      exportedAt: nowIso(),
+      user: req.user,
+      publications: pubs,
+      pages,
+      elements,
+      designSystems: systems,
+      preferences: prefs,
+    });
+  });
+
+  return router;
+}
