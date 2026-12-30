@@ -430,3 +430,111 @@ export function InspectorPanel({
       {/* Header & Quick Actions */}
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
+          <span className="caption-3 text-[var(--text-accent)] capitalize">{el.type}</span>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => onUpdateElements([el.id], (c) => ({ locked: !c.locked }))}
+              title={el.locked ? 'Unlock element' : 'Lock element'}
+              className="p-1.5 rounded hover:bg-[var(--surface-primary-hover)] text-[var(--text-secondary)] cursor-pointer"
+            >
+              {el.locked ? <Lock size={15} className="text-[var(--text-accent)]" /> : <LockOpen size={15} />}
+            </button>
+            <button
+              type="button"
+              onClick={() => onUpdateElements([el.id], (c) => ({ hidden: !c.hidden }))}
+              title={el.hidden ? 'Show element' : 'Hide element'}
+              className="p-1.5 rounded hover:bg-[var(--surface-primary-hover)] text-[var(--text-secondary)] cursor-pointer"
+            >
+              {el.hidden ? <EyeSlash size={15} /> : <Eye size={15} />}
+            </button>
+            <button
+              type="button"
+              onClick={onDuplicateSelected}
+              title="Duplicate"
+              className="p-1.5 rounded hover:bg-[var(--surface-primary-hover)] text-[var(--text-secondary)] cursor-pointer"
+            >
+              <Copy size={15} />
+            </button>
+            <button
+              type="button"
+              onClick={onDeleteSelected}
+              title="Delete"
+              className="p-1.5 rounded hover:bg-[var(--surface-error-subtle)] text-[var(--text-error)] cursor-pointer"
+            >
+              <Trash size={15} />
+            </button>
+          </div>
+        </div>
+        <input
+          type="text"
+          value={el.name}
+          onChange={(e) => onUpdateElements([el.id], () => ({ name: e.target.value }))}
+          aria-label="Layer name"
+          className="input-editorial w-full py-1.5"
+        />
+      </div>
+
+      {/* Align & Transform */}
+      <div className="space-y-2.5 pt-3 border-t border-[var(--border-subtle)]">
+        <div className="grid grid-cols-6 gap-1">
+          {(
+            [
+              ['left', AlignLeft, 'Align left'],
+              ['center-h', AlignCenterHorizontal, 'Center horizontal'],
+              ['right', AlignRight, 'Align right'],
+              ['top', AlignTop, 'Align top'],
+              ['center-v', AlignCenterVertical, 'Center vertical'],
+              ['bottom', AlignBottom, 'Align bottom'],
+            ] as const
+          ).map(([mode, Icon, label]) => (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => onAlign(mode)}
+              title={label}
+              className="p-1.5 rounded border border-[var(--border-primary)] bg-[var(--surface-primary)] hover:bg-[var(--surface-primary-hover)] flex items-center justify-center cursor-pointer"
+            >
+              <Icon size={14} />
+            </button>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <label className="block">
+            <span className="caption-5 text-[var(--text-tertiary)] block mb-0.5">X</span>
+            <input
+              type="number"
+              value={Math.round(el.x)}
+              onChange={(e) => onUpdateElements([el.id], () => ({ x: Number(e.target.value) || 0 }))}
+              className="input-editorial w-full py-1 font-mono-num"
+            />
+          </label>
+          <label className="block">
+            <span className="caption-5 text-[var(--text-tertiary)] block mb-0.5">Y</span>
+            <input
+              type="number"
+              value={Math.round(el.y)}
+              onChange={(e) => onUpdateElements([el.id], () => ({ y: Number(e.target.value) || 0 }))}
+              className="input-editorial w-full py-1 font-mono-num"
+            />
+          </label>
+          <label className="block">
+            <span className="caption-5 text-[var(--text-tertiary)] block mb-0.5">Width</span>
+            <input
+              type="number"
+              min={1}
+              value={Math.round(el.width)}
+              onChange={(e) => onUpdateElements([el.id], () => ({ width: Math.max(1, Number(e.target.value) || 1) }))}
+              className="input-editorial w-full py-1 font-mono-num"
+            />
+          </label>
+          <label className="block">
+            <span className="caption-5 text-[var(--text-tertiary)] block mb-0.5">Height</span>
+            <input
+              type="number"
+              min={1}
+              value={Math.round(el.height)}
+              onChange={(e) => onUpdateElements([el.id], () => ({ height: Math.max(1, Number(e.target.value) || 1) }))}
+              className="input-editorial w-full py-1 font-mono-num"
+            />
