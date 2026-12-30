@@ -452,3 +452,230 @@ export function EditorPage({
             height: 140,
             rotation: 0,
             locked: false,
+            hidden: false,
+            groupId: null,
+            content: 'Good proportion holds still when trends have moved on.',
+            style: { fontFamily: 'Manrope', fontSize: 22, fontWeight: 500, lineHeight: 1.3, color: '#24231F', attribution: 'Editor Note' },
+          });
+          break;
+        case 'caption':
+          insertElement({
+            type: 'caption',
+            name: 'Figure Caption',
+            x: m,
+            y: 460,
+            width: Math.min(300, contentW),
+            height: 28,
+            rotation: 0,
+            locked: false,
+            hidden: false,
+            groupId: null,
+            content: 'Fig. 02 View across the north gallery hall.',
+            style: { fontFamily: 'Manrope', fontSize: 10, fontWeight: 500, color: '#6E6A62' },
+          });
+          break;
+        case 'folio':
+          insertElement({
+            type: 'folio',
+            name: 'Page Folio',
+            x: m,
+            y: activePage.height - 42,
+            width: contentW,
+            height: 20,
+            rotation: 0,
+            locked: false,
+            hidden: false,
+            groupId: null,
+            content: `0${activePage.order + 1}   ·   ${publication?.title || 'LayoutLab'}`,
+            style: { fontFamily: 'Geist Mono', fontSize: 10, fontWeight: 500, color: '#524F49' },
+          });
+          break;
+        case 'index':
+          insertElement({
+            type: 'caption',
+            name: 'Story Index',
+            x: m,
+            y: 480,
+            width: 180,
+            height: 140,
+            rotation: 0,
+            locked: false,
+            hidden: false,
+            groupId: null,
+            content: '01 Civic Daylight\n02 Stoneware Forms\n03 Reading Rooms\n04 Notes on Paper',
+            style: { fontFamily: 'Manrope', fontSize: 11, fontWeight: 500, lineHeight: 1.9, color: '#24231F' },
+          });
+          break;
+        case 'cover-photo':
+          insertElement({
+            type: 'image',
+            name: 'Cover Feature Image',
+            x: 0,
+            y: 0,
+            width: activePage.width,
+            height: activePage.height,
+            rotation: 0,
+            locked: false,
+            hidden: false,
+            groupId: null,
+            content: '',
+            assetUrl: fallbackImg,
+            assetAlt: 'Editorial cover photograph',
+            style: { objectFit: 'cover', cropZoom: 1, cropX: 50, cropY: 50, opacity: 1 },
+          });
+          break;
+        case 'rule-h':
+          insertElement({
+            type: 'line',
+            name: 'Horizontal Rule',
+            x: m,
+            y: 180,
+            width: contentW,
+            height: 2,
+            rotation: 0,
+            locked: false,
+            hidden: false,
+            groupId: null,
+            content: '',
+            style: { backgroundColor: '#24231F', strokeWidth: 2, lineDirection: 'horizontal' },
+          });
+          break;
+        case 'rule-v':
+          insertElement({
+            type: 'line',
+            name: 'Vertical Rule',
+            x: activePage.width / 2,
+            y: m,
+            width: 2,
+            height: 260,
+            rotation: 0,
+            locked: false,
+            hidden: false,
+            groupId: null,
+            content: '',
+            style: { backgroundColor: '#AAA69D', strokeWidth: 1, lineDirection: 'vertical' },
+          });
+          break;
+        case 'double-rule':
+          insertElement({
+            type: 'shape',
+            name: 'Double Rule',
+            x: m,
+            y: 160,
+            width: contentW,
+            height: 12,
+            rotation: 0,
+            locked: false,
+            hidden: false,
+            groupId: null,
+            content: '',
+            style: { shapeKind: 'double-rule', backgroundColor: '#24231F' },
+          });
+          break;
+        case 'rect':
+          insertElement({
+            type: 'shape',
+            name: 'Color Block',
+            x: m,
+            y: 200,
+            width: 180,
+            height: 120,
+            rotation: 0,
+            locked: false,
+            hidden: false,
+            groupId: null,
+            content: '',
+            style: { shapeKind: 'rect', backgroundColor: '#D6533D' },
+          });
+          break;
+        case 'ellipse':
+          insertElement({
+            type: 'shape',
+            name: 'Circle',
+            x: m + 40,
+            y: 200,
+            width: 140,
+            height: 140,
+            rotation: 0,
+            locked: false,
+            hidden: false,
+            groupId: null,
+            content: '',
+            style: { shapeKind: 'ellipse', backgroundColor: '#D6533D' },
+          });
+          break;
+        case 'pill':
+          insertElement({
+            type: 'shape',
+            name: 'Pill Shape',
+            x: m,
+            y: 200,
+            width: 160,
+            height: 54,
+            rotation: 0,
+            locked: false,
+            hidden: false,
+            groupId: null,
+            content: '',
+            style: { shapeKind: 'pill', backgroundColor: '#24231F' },
+          });
+          break;
+        case 'arch':
+          insertElement({
+            type: 'shape',
+            name: 'Arch Block',
+            x: m,
+            y: 200,
+            width: 140,
+            height: 190,
+            rotation: 0,
+            locked: false,
+            hidden: false,
+            groupId: null,
+            content: '',
+            style: { shapeKind: 'arch', backgroundColor: '#AAA69D' },
+          });
+          break;
+        case 'frame':
+          insertElement({
+            type: 'frame',
+            name: 'Outline Frame',
+            x: m,
+            y: 200,
+            width: 240,
+            height: 180,
+            rotation: 0,
+            locked: false,
+            hidden: false,
+            groupId: null,
+            content: '',
+            style: { shapeKind: 'rect', backgroundColor: 'transparent', borderColor: '#24231F', borderWidth: 1 },
+          });
+          break;
+        default:
+          break;
+      }
+    },
+    [activePage, publication, assets, insertElement]
+  );
+
+  // Page management
+  const handleAddPage = () => {
+    if (!publication || !activePage) return;
+    const ts = new Date().toISOString();
+    const newPg: EditorialPage = {
+      id: makeClientId('pg'),
+      publicationId: publication.id,
+      name: `Page ${pages.length + 1}`,
+      order: pages.length,
+      isCover: false,
+      width: activePage.width,
+      height: activePage.height,
+      widthMm: activePage.widthMm,
+      heightMm: activePage.heightMm,
+      backgroundColor: '#F6F3ED',
+      grid: { ...(activeDS?.defaultGrid ?? DEFAULT_GRID) },
+      guides: [],
+      createdAt: ts,
+      updatedAt: ts,
+    };
