@@ -1813,3 +1813,230 @@ export function EditorPage({
                 onClick={(e) => handleRulerClick('vertical', e)}
                 title="Click ruler to drop a vertical guide"
                 style={{
+                  width: `${activePage.width * zoom}px`,
+                  height: '20px',
+                  marginLeft: '20px',
+                }}
+                className="bg-[var(--surface-primary)] border border-[var(--border-primary)] border-b-0 flex items-end relative select-none cursor-crosshair overflow-hidden"
+              >
+                {Array.from({ length: Math.ceil(activePage.width / 50) + 1 }).map((_, idx) => {
+                  const val = idx * 50;
+                  return (
+                    <div
+                      key={val}
+                      style={{ left: `${val * zoom}px` }}
+                      className="absolute bottom-0 h-3 border-l border-[var(--border-primary)] pl-1 text-[9px] font-mono-num text-[var(--text-muted)]"
+                    >
+                      {val}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="flex">
+              {/* Vertical Ruler */}
+              {showRulers && (
+                <div
+                  onClick={(e) => handleRulerClick('horizontal', e)}
+                  title="Click ruler to drop a horizontal guide"
+                  style={{
+                    width: '20px',
+                    height: `${activePage.height * zoom}px`,
+                  }}
+                  className="bg-[var(--surface-primary)] border border-[var(--border-primary)] border-r-0 relative select-none cursor-crosshair overflow-hidden shrink-0"
+                >
+                  {Array.from({ length: Math.ceil(activePage.height / 50) + 1 }).map((_, idx) => {
+                    const val = idx * 50;
+                    return (
+                      <div
+                        key={val}
+                        style={{ top: `${val * zoom}px` }}
+                        className="absolute right-0 w-3 border-t border-[var(--border-primary)] text-[8px] font-mono-num text-[var(--text-muted)] pt-0.5 leading-none"
+                      >
+                        {val}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* The Live Editable Page Canvas */}
+              <div
+                style={{
+                  width: `${activePage.width * zoom}px`,
+                  height: `${activePage.height * zoom}px`,
+                  position: 'relative',
+                  boxShadow: '0 20px 50px rgba(0, 0, 0, 0.16)',
+                }}
+              >
+                <div
+                  ref={pageNodeRef}
+                  style={{
+                    width: `${activePage.width}px`,
+                    height: `${activePage.height}px`,
+                    backgroundColor: activePage.backgroundColor,
+                    transform: `scale(${zoom})`,
+                    transformOrigin: 'top left',
+                    position: 'relative',
+                    overflow: 'hidden',
+                  }}
+                >
+                  {/* Editable Elements */}
+                  {activePageElements
+                    .filter((el) => !el.hidden)
+                    .map((el) => {
+                      const isSelected = selectedIds.includes(el.id);
+                      const isEditing = editingId === el.id;
+                      const isText = ['text', 'heading', 'quote', 'caption', 'folio'].includes(el.type);
+
+                      return (
+                        <div
+                          key={el.id}
+                          onPointerDown={(e) => handleElementPointerDown(e, el)}
+                          onDoubleClick={(e) => {
+                            e.stopPropagation();
+                            if (isText && !el.locked) {
+                              setSelectedIds([el.id]);
+                              setEditingId(el.id);
+                            }
+                          }}
+                          style={{
+                            position: 'absolute',
+                            left: `${el.x}px`,
+                            top: `${el.y}px`,
+                            width: `${el.width}px`,
+                            height: `${el.height}px`,
+                            transform: el.rotation ? `rotate(${el.rotation}deg)` : undefined,
+                            zIndex: el.zIndex,
+                            cursor: el.locked ? 'not-allowed' : isEditing ? 'text' : 'move',
+                            outline: isSelected ? `${1.5 / zoom}px solid #D6533D` : undefined,
+                          }}
+                        >
+                          {isEditing ? (
+                            <textarea
+                              autoFocus
+                              value={el.content}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setElements((prev) =>
+                                  prev.map((x) => (x.id === el.id ? { ...x, content: val } : x))
+                                );
+                              }}
+                              onBlur={() => {
+                                setEditingId(null);
+                                pushHistory(pages, elements);
+                                setSaveState('dirty');
+                              }}
+                              onPointerDown={(e) => e.stopPropagation()}
+                              className="w-full h-full bg-transparent resize-none outline-none p-0 m-0"
+                              style={{
+                                fontFamily: el.style.fontFamily
+                                  ? `'${el.style.fontFamily}', Manrope, sans-serif`
+                                  : `'Manrope', sans-serif`,
+                                fontSize: `${el.style.fontSize ?? 14}px`,
+                                fontWeight: el.style.fontWeight ?? 400,
+                                lineHeight: el.style.lineHeight ?? 1.4,
+                                letterSpacing: el.style.letterSpacing !== undefined ? `${el.style.letterSpacing}em` : undefined,
+                                textAlign: el.style.textAlign ?? 'left',
+                                color: el.style.color ?? '#24231F',
+                              }}
+                            />
+                          ) : (
+                            <EditorialElementView element={el} />
+                          )}
+
+                          {/* 8 Resize Handles + Rotation Handle for single selected unlocked element */}
+                          {isSelected && singleSelected?.id === el.id && !el.locked && !isEditing && (
+                            <>
+                              {(['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'] as const).map((h) => {
+                                const posStyle: React.CSSProperties = {
+                                  width: `${10 / zoom}px`,
+                                  height: `${10 / zoom}px`,
+                                  marginLeft: `${-5 / zoom}px`,
+                                  marginTop: `${-5 / zoom}px`,
+                                  left: h.includes('w') ? '0%' : h.includes('e') ? '100%' : '50%',
+                                  top: h.includes('n') ? '0%' : h.includes('s') ? '100%' : '50%',
+                                  cursor: `${h}-resize`,
+                                };
+                                return (
+                                  <div
+                                    key={h}
+                                    onPointerDown={(e) => startResize(e, el, h)}
+                                    style={posStyle}
+                                    className="absolute bg-white border border-[#D6533D] rounded-[2px] z-50"
+                                  />
+                                );
+                              })}
+                              <div
+                                onPointerDown={(e) => startRotate(e, el)}
+                                title="Drag to rotate (hold Shift for 15° steps)"
+                                style={{
+                                  left: '50%',
+                                  top: `${-24 / zoom}px`,
+                                  width: `${10 / zoom}px`,
+                                  height: `${10 / zoom}px`,
+                                  marginLeft: `${-5 / zoom}px`,
+                                  marginTop: `${-5 / zoom}px`,
+                                }}
+                                className="absolute rounded-full bg-[#D6533D] border border-white cursor-grab z-50"
+                              />
+                            </>
+                          )}
+                        </div>
+                      );
+                    })}
+
+                  {/* Grid Overlay */}
+                  {showGrid && g.enabled && (
+                    <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[9000]">
+                      {/* Margin Box */}
+                      {g.showMargins && (
+                        <div
+                          style={{
+                            position: 'absolute',
+                            top: g.marginTop,
+                            right: g.marginRight,
+                            bottom: g.marginBottom,
+                            left: g.marginLeft,
+                            border: '1px dashed rgba(214, 83, 61, 0.45)',
+                          }}
+                        />
+                      )}
+                      {/* Columns */}
+                      {Array.from({ length: g.columns }).map((_, i) => (
+                        <div
+                          key={`col-${i}`}
+                          style={{
+                            position: 'absolute',
+                            top: g.marginTop,
+                            bottom: g.marginBottom,
+                            left: g.marginLeft + i * (colW + g.gutterX),
+                            width: colW,
+                            backgroundColor: 'rgba(214, 83, 61, 0.055)',
+                          }}
+                        />
+                      ))}
+                      {/* Rows */}
+                      {g.rows > 1 &&
+                        Array.from({ length: g.rows }).map((_, i) => (
+                          <div
+                            key={`row-${i}`}
+                            style={{
+                              position: 'absolute',
+                              left: g.marginLeft,
+                              right: g.marginRight,
+                              top: g.marginTop + i * (rowH + g.gutterY),
+                              height: rowH,
+                              borderTop: '1px solid rgba(214, 83, 61, 0.14)',
+                              borderBottom: '1px solid rgba(214, 83, 61, 0.14)',
+                            }}
+                          />
+                        ))}
+                      {/* Baseline Grid */}
+                      {g.baselineEnabled &&
+                        Array.from({ length: Math.ceil(activePage.height / g.baselineStep) }).map((_, i) => (
+                          <div
+                            key={`bl-${i}`}
+                            style={{
+                              position: 'absolute',
