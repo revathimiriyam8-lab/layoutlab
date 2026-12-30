@@ -105,3 +105,110 @@ function TaglineRevealSection() {
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (mq.matches) {
+      setReduced(true);
+      setActiveCount(TAGLINE_WORDS.length);
+      return;
+    }
+
+    let raf = 0;
+    const update = () => {
+      const el = sectionRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const vh = window.innerHeight;
+      const start = vh * 0.85;
+      const end = vh * 0.25;
+      const progress = Math.min(1, Math.max(0, (start - rect.top) / (start - end)));
+      setActiveCount(Math.round(progress * TAGLINE_WORDS.length));
+    };
+
+    const onScroll = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, []);
+
+  return (
+    <section
+      ref={sectionRef}
+      aria-label="Editorial statement"
+      className="py-24 md:py-32 px-6 md:px-12 border-t border-[var(--border-subtle)]"
+    >
+      <div className="max-w-[1200px] mx-auto">
+        <p className="heading-2 max-w-[680px] leading-tight">
+          {TAGLINE_WORDS.map((word, idx) => {
+            const isLit = reduced || idx < activeCount;
+            return (
+              <span
+                key={`${word}-${idx}`}
+                className="inline-block mr-[0.28em] transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                style={{
+                  opacity: isLit ? 1 : 0.26,
+                  color: 'var(--text-primary)',
+                }}
+              >
+                {word}
+              </span>
+            );
+          })}
+        </p>
+      </div>
+    </section>
+  );
+}
+
+function InteractiveHeroSpread() {
+  const [showGrid, setShowGrid] = useState(true);
+  const [accentMode, setAccentMode] = useState<'vermilion' | 'ink'>('vermilion');
+  const [columns, setColumns] = useState<4 | 6>(6);
+  const accentHex = accentMode === 'vermilion' ? '#D6533D' : '#24231F';
+
+  return (
+    <div className="w-full rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] p-4 md:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-[var(--border-subtle)]">
+        <div className="flex items-center gap-3">
+          <span className="caption-3 text-[var(--text-primary)]">Issue 14 Spread Preview</span>
+          <span className="caption-5 text-[var(--text-muted)]">·</span>
+          <span className="caption-5 text-[var(--text-tertiary)] font-mono-num">420 × 297 mm</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowGrid((v) => !v)}
+            className={`button-xsm px-2.5 py-1.5 rounded-md border transition-colors cursor-pointer ${
+              showGrid
+                ? 'bg-[var(--surface-accent-subtle)] text-[var(--text-accent)] border-[var(--border-accent)]'
+                : 'bg-[var(--surface-secondary)] text-[var(--text-secondary)] border-[var(--border-primary)]'
+            }`}
+          >
+            {showGrid ? 'Grid visible' : 'Show grid'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setColumns((c) => (c === 6 ? 4 : 6))}
+            className="button-xsm px-2.5 py-1.5 rounded-md border bg-[var(--surface-secondary)] text-[var(--text-secondary)] border-[var(--border-primary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer tabular-nums"
+          >
+            {columns} columns
+          </button>
+          <button
+            type="button"
+            onClick={() => setAccentMode((m) => (m === 'vermilion' ? 'ink' : 'vermilion'))}
+            className="button-xsm px-2.5 py-1.5 rounded-md border bg-[var(--surface-secondary)] text-[var(--text-secondary)] border-[var(--border-primary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer flex items-center gap-1.5"
+          >
+            <span
+              className="w-2.5 h-2.5 rounded-full inline-block"
+              style={{ backgroundColor: accentHex }}
+            />
+            Accent
+          </button>
+        </div>
+      </div>
+
