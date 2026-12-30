@@ -106,3 +106,111 @@ export function InspectorPanel({
                 const fmt = PAGE_FORMATS.find((f) => f.id === e.target.value);
                 if (fmt) {
                   onUpdatePage({
+                    width: fmt.width,
+                    height: fmt.height,
+                    widthMm: fmt.widthMm,
+                    heightMm: fmt.heightMm,
+                  });
+                }
+              }}
+              className="input-editorial w-full py-1.5"
+            >
+              {PAGE_FORMATS.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.label} ({f.widthMm} × {f.heightMm} mm)
+                </option>
+              ))}
+              <option value="custom">Custom size</option>
+            </select>
+          </label>
+
+          <div className="grid grid-cols-2 gap-2">
+            <label className="block">
+              <span className="caption-5 text-[var(--text-tertiary)] block mb-1">Width (px)</span>
+              <input
+                type="number"
+                min={200}
+                max={2400}
+                value={page.width}
+                onChange={(e) => onUpdatePage({ width: Math.max(200, Number(e.target.value) || 595) })}
+                className="input-editorial w-full py-1.5 font-mono-num"
+              />
+            </label>
+            <label className="block">
+              <span className="caption-5 text-[var(--text-tertiary)] block mb-1">Height (px)</span>
+              <input
+                type="number"
+                min={200}
+                max={2400}
+                value={page.height}
+                onChange={(e) => onUpdatePage({ height: Math.max(200, Number(e.target.value) || 842) })}
+                className="input-editorial w-full py-1.5 font-mono-num"
+              />
+            </label>
+          </div>
+
+          <div>
+            <span className="caption-5 text-[var(--text-tertiary)] block mb-1.5">Paper background</span>
+            <div className="flex items-center gap-2 flex-wrap">
+              {swatches.map((sw) => (
+                <button
+                  key={sw.id}
+                  type="button"
+                  title={`${sw.name} (${sw.hex})`}
+                  onClick={() => onUpdatePage({ backgroundColor: sw.hex })}
+                  className={`w-6 h-6 rounded border cursor-pointer ${
+                    page.backgroundColor.toLowerCase() === sw.hex.toLowerCase()
+                      ? 'border-[#D6533D] ring-2 ring-[#D6533D]/30'
+                      : 'border-[var(--border-primary)]'
+                  }`}
+                  style={{ backgroundColor: sw.hex }}
+                />
+              ))}
+              <input
+                type="color"
+                value={page.backgroundColor}
+                onChange={(e) => onUpdatePage({ backgroundColor: e.target.value })}
+                aria-label="Custom page background color"
+                className="w-6 h-6 rounded border border-[var(--border-primary)] bg-transparent p-0 cursor-pointer"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Grid Designer */}
+        <div className="space-y-3 pt-4 border-t border-[var(--border-subtle)]">
+          <div className="flex items-center justify-between">
+            <h3 className="caption-3 text-[var(--text-accent)]">Grid designer</h3>
+            <label className="inline-flex items-center gap-1.5 caption-5 text-[var(--text-secondary)] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={page.grid.enabled}
+                onChange={(e) => onUpdatePage({}, { enabled: e.target.checked })}
+                className="accent-[#D6533D]"
+              />
+              Visible
+            </label>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <label className="block">
+              <span className="caption-5 text-[var(--text-tertiary)] block mb-1">Columns</span>
+              <input
+                type="number"
+                min={1}
+                max={24}
+                value={page.grid.columns}
+                onChange={(e) => onUpdatePage({}, { columns: Math.max(1, Math.min(24, Number(e.target.value) || 6)) })}
+                className="input-editorial w-full py-1.5 font-mono-num"
+              />
+            </label>
+            <label className="block">
+              <span className="caption-5 text-[var(--text-tertiary)] block mb-1">Rows</span>
+              <input
+                type="number"
+                min={1}
+                max={24}
+                value={page.grid.rows}
+                onChange={(e) => onUpdatePage({}, { rows: Math.max(1, Math.min(24, Number(e.target.value) || 6)) })}
+                className="input-editorial w-full py-1.5 font-mono-num"
+              />
