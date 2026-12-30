@@ -426,3 +426,110 @@ export function LandingPage({
 
       {/* Mobile full height blurred menu */}
       {menuOpen && (
+        <div
+          className="fixed inset-0 z-30 md:hidden flex flex-col justify-center px-8 gap-6"
+          style={{
+            backgroundColor: theme === 'dark' ? 'rgba(24,24,24,0.96)' : 'rgba(233,228,218,0.96)',
+            backdropFilter: 'blur(18px)',
+            WebkitBackdropFilter: 'blur(18px)',
+          }}
+        >
+          {navLinks.map((item, idx) => (
+            <a
+              key={item.href}
+              href={item.href}
+              onClick={() => setMenuOpen(false)}
+              className="heading-4 text-[var(--text-primary)] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              style={{
+                transitionDelay: `${Math.min(idx * 60, 360)}ms`,
+              }}
+            >
+              {item.label}
+            </a>
+          ))}
+          <div className="h-[1px] bg-[var(--border-primary)] my-2" />
+          <div className="flex flex-col gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                onOpenLogin();
+              }}
+              className="btn-editorial-secondary button-md w-full cursor-pointer"
+            >
+              Sign in
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                onOpenRegister();
+              }}
+              className="btn-editorial-primary button-md w-full cursor-pointer"
+            >
+              Create account
+            </button>
+          </div>
+        </div>
+      )}
+
+      <main id="top">
+        <div id="main-content" className="pt-28 md:pt-36 pb-16 px-6 md:px-12">
+          <div className="max-w-[1200px] mx-auto">
+            {/* Hero Section */}
+            <div className="max-w-[680px]">
+              <h1 className="heading-1 hero-heading-gradient pb-2">
+                Design stories
+                <br />
+                Shape perspectives
+              </h1>
+              <p className="body-3 text-[var(--text-secondary)] mt-6 max-w-[620px]">
+                LayoutLab is a browser based editorial studio for designing magazine spreads, broadsheets, brochures, posters, and multi page reports on a live Swiss grid.
+              </p>
+              <div className="mt-8 flex flex-wrap items-center gap-4">
+                <button
+                  type="button"
+                  onClick={onOpenStudio}
+                  className="btn-editorial-primary button-md inline-flex items-center gap-2 cursor-pointer"
+                >
+                  Open studio
+                  <ArrowRight size={16} weight="bold" />
+                </button>
+                <span className="caption-2 text-[var(--text-tertiary)]">
+                  Runs locally · JSON persistence · No API keys required
+                </span>
+              </div>
+            </div>
+
+            {/* Interactive Editor Spread Preview */}
+            <div className="mt-12 md:mt-16">
+              <InteractiveHeroSpread />
+            </div>
+          </div>
+        </div>
+
+        {/* Benefits Bento Section */}
+        <section
+          id="capabilities"
+          ref={benefitsReveal.ref}
+          className={`py-20 md:py-24 px-6 md:px-12 border-t border-[var(--border-subtle)] reveal-section ${
+            benefitsReveal.visible ? 'is-visible' : ''
+          }`}
+        >
+          <div className="max-w-[1200px] mx-auto">
+            <div className="max-w-[680px] mb-12">
+              <p className="caption-3 text-[var(--text-accent)] mb-3">Publishing capabilities</p>
+              <h2 className="heading-3 text-[var(--text-primary)]">
+                Built for calm typographic precision across every page
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+              {benefits.map((b) => {
+                const Icon = b.icon;
+                return (
+                  <article
+                    key={b.index}
+                    className={`${b.span} bg-[var(--surface-primary)] border border-[var(--border-primary)] rounded-xl p-6 md:p-8 flex flex-col justify-between gap-6`}
+                  >
+                    <div className="flex items-center justify-between">
