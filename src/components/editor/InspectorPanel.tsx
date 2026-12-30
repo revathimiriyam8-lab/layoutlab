@@ -322,3 +322,111 @@ export function InspectorPanel({
         <div className="flex items-center justify-between">
           <h3 className="caption-3 text-[var(--text-accent)]">
             {selectedElements.length} elements selected
+          </h3>
+        </div>
+
+        <div className="space-y-2">
+          <span className="caption-5 text-[var(--text-tertiary)] block">Align to selection / page</span>
+          <div className="grid grid-cols-6 gap-1">
+            {(
+              [
+                ['left', AlignLeft, 'Align left'],
+                ['center-h', AlignCenterHorizontal, 'Center horizontal'],
+                ['right', AlignRight, 'Align right'],
+                ['top', AlignTop, 'Align top'],
+                ['center-v', AlignCenterVertical, 'Center vertical'],
+                ['bottom', AlignBottom, 'Align bottom'],
+              ] as const
+            ).map(([mode, Icon, label]) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => onAlign(mode)}
+                title={label}
+                aria-label={label}
+                className="p-2 rounded border border-[var(--border-primary)] bg-[var(--surface-primary)] hover:bg-[var(--surface-primary-hover)] flex items-center justify-center cursor-pointer"
+              >
+                <Icon size={15} />
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {selectedElements.length >= 3 && (
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => onDistribute('horizontal')} className="btn-editorial-secondary button-xsm cursor-pointer">
+              Distribute H
+            </button>
+            <button type="button" onClick={() => onDistribute('vertical')} className="btn-editorial-secondary button-xsm cursor-pointer">
+              Distribute V
+            </button>
+          </div>
+        )}
+
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" onClick={onGroup} className="btn-editorial-secondary button-xsm inline-flex items-center justify-center gap-1 cursor-pointer">
+            <SelectionAll size={14} />
+            Group
+          </button>
+          <button
+            type="button"
+            disabled={!hasGroup}
+            onClick={onUngroup}
+            className="btn-editorial-secondary button-xsm inline-flex items-center justify-center gap-1 cursor-pointer"
+          >
+            <SelectionSlash size={14} />
+            Ungroup
+          </button>
+        </div>
+
+        <div className="pt-3 border-t border-[var(--border-subtle)] grid grid-cols-2 gap-2">
+          <button type="button" onClick={onDuplicateSelected} className="btn-editorial-secondary button-xsm inline-flex items-center justify-center gap-1 cursor-pointer">
+            <Copy size={14} />
+            Duplicate
+          </button>
+          <button
+            type="button"
+            onClick={onDeleteSelected}
+            className="rounded-md px-2.5 py-1.5 button-xsm border border-[var(--border-error)] text-[var(--text-error)] bg-[var(--surface-error-subtle)] inline-flex items-center justify-center gap-1 cursor-pointer"
+          >
+            <Trash size={14} />
+            Delete
+          </button>
+        </div>
+
+        <label className="block pt-2">
+          <span className="caption-5 text-[var(--text-tertiary)] block mb-1">Opacity</span>
+          <input
+            type="range"
+            min={0.05}
+            max={1}
+            step={0.05}
+            value={selectedElements[0].style.opacity ?? 1}
+            onChange={(e) => {
+              const opacity = Number(e.target.value);
+              onUpdateElements(ids, (el) => ({ style: { ...el.style, opacity } }));
+            }}
+            className="w-full accent-[#D6533D]"
+          />
+        </label>
+      </div>
+    );
+  }
+
+  // Single Element Inspector
+  const el = selectedElements[0];
+  const s = el.style;
+  const isText = ['text', 'heading', 'quote', 'caption', 'folio'].includes(el.type);
+  const isImage = el.type === 'image';
+  const isShape = el.type === 'shape' || el.type === 'frame';
+  const isLine = el.type === 'line';
+
+  const patchStyle = (patch: Partial<EditorialElement['style']>) => {
+    onUpdateElements([el.id], (cur) => ({ style: { ...cur.style, ...patch } }));
+  };
+
+  return (
+    <div className="p-4 space-y-5">
+      {/* Header & Quick Actions */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
