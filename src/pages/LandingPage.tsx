@@ -212,3 +212,110 @@ function InteractiveHeroSpread() {
         </div>
       </div>
 
+      {/* Live magazine spread composition */}
+      <div className="grid grid-cols-1 md:grid-cols-2 rounded-lg overflow-hidden border border-[var(--border-primary)] bg-[#F6F3ED] text-[#24231F] relative">
+        {/* Optional grid overlay */}
+        {showGrid && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 grid gap-3 px-5 z-10"
+            style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+          >
+            {Array.from({ length: columns }).map((_, i) => (
+              <div
+                key={i}
+                className="h-full"
+                style={{
+                  backgroundColor:
+                    accentMode === 'vermilion'
+                      ? 'rgba(214, 83, 61, 0.07)'
+                      : 'rgba(36, 35, 31, 0.05)',
+                  borderLeft: `1px solid ${
+                    accentMode === 'vermilion'
+                      ? 'rgba(214, 83, 61, 0.16)'
+                      : 'rgba(36, 35, 31, 0.12)'
+                  }`,
+                  borderRight: `1px solid ${
+                    accentMode === 'vermilion'
+                      ? 'rgba(214, 83, 61, 0.16)'
+                      : 'rgba(36, 35, 31, 0.12)'
+                  }`,
+                }}
+              />
+            ))}
+          </div>
+        )}
+
+        {/* Left Page */}
+        <div className="p-6 md:p-8 flex flex-col justify-between min-h-[340px] relative border-b md:border-b-0 md:border-r border-[#C3BCB0] bg-[#E9E4DA]">
+          <div className="flex items-center justify-between text-[11px] font-medium text-[#524F49]">
+            <span>KRAFT 14</span>
+            <span>Architecture</span>
+          </div>
+          <div className="my-5">
+            <div className="h-[3px] w-12 mb-4" style={{ backgroundColor: accentHex }} />
+            <h3 className="text-3xl font-semibold leading-none tracking-tight text-[#24231F] mb-3">
+              Light carved
+              <br />
+              out of stone
+            </h3>
+            <p className="text-xs leading-relaxed text-[#393732] max-w-[260px]">
+              Six civic reading halls measured across autumn daylight without excess glass or noise.
+            </p>
+          </div>
+          <div className="flex items-center justify-between text-[10px] font-mono-num text-[#6E6A62]">
+            <span>02</span>
+            <span>Basel · Zurich</span>
+          </div>
+        </div>
+
+        {/* Right Page */}
+        <div className="p-6 md:p-8 flex flex-col justify-between min-h-[340px] bg-[#F6F3ED] relative">
+          <div className="aspect-[4/3] w-full overflow-hidden bg-[#D7D0C3]">
+            <img
+              src={HERO_IMG_COVER}
+              alt="Concrete brutalist facade with warm sunlit doorway"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover"
+            />
+          </div>
+          <div className="pt-4 flex items-end justify-between gap-4">
+            <p className="text-[11px] leading-snug text-[#524F49] max-w-[220px]">
+              Fig. 01 Afternoon shadow angle across the south courtyard portal.
+            </p>
+            <span className="text-[10px] font-mono-num font-medium" style={{ color: accentHex }}>
+              03
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function LandingPage({
+  templates,
+  theme,
+  onToggleTheme,
+  onOpenStudio,
+  onOpenLogin,
+  onOpenRegister,
+  onNavigate,
+  isAuthenticated,
+}: {
+  templates: PublicationTemplate[];
+  theme: 'light' | 'dark';
+  onToggleTheme: () => void;
+  onOpenStudio: () => void;
+  onOpenLogin: () => void;
+  onOpenRegister: () => void;
+  onNavigate: (path: string) => void;
+  isAuthenticated: boolean;
+}) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const benefitsReveal = useRevealOnce<HTMLElement>();
+  const showcaseReveal = useRevealOnce<HTMLElement>();
+  const workflowReveal = useRevealOnce<HTMLElement>();
+  const faqReveal = useRevealOnce<HTMLElement>();
+
