@@ -161,3 +161,84 @@ export function EditorialElementView({ element }: { element: EditorialElement })
           <div>
             <div className="w-8 h-[2px] bg-[#D6533D] mb-3" />
             <div className="whitespace-pre-wrap break-words">{element.content}</div>
+          </div>
+          {s.attribution && (
+            <div className="mt-3 text-[11px] font-semibold tracking-wide text-[#D6533D]">
+              {s.attribution}
+            </div>
+          )}
+        </div>
+      ) : (
+        <div
+          className={`whitespace-pre-wrap break-words ${s.dropCap ? 'editorial-drop-cap' : ''}`}
+          style={
+            hasCols
+              ? {
+                  columnCount: s.textColumns,
+                  columnGap: `${s.textColumnGap ?? 20}px`,
+                }
+              : undefined
+          }
+        >
+          {element.content}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export const PageSurface = React.forwardRef<
+  HTMLDivElement,
+  {
+    page: EditorialPage;
+    elements: EditorialElement[];
+    scale?: number;
+    className?: string;
+  }
+>(function PageSurface({ page, elements, scale = 1, className = '' }, ref) {
+  const sorted = [...elements]
+    .filter((el) => !el.hidden)
+    .sort((a, b) => a.zIndex - b.zIndex);
+
+  return (
+    <div
+      style={{
+        width: `${page.width * scale}px`,
+        height: `${page.height * scale}px`,
+        position: 'relative',
+        overflow: 'hidden',
+      }}
+      className={className}
+    >
+      <div
+        ref={ref}
+        style={{
+          width: `${page.width}px`,
+          height: `${page.height}px`,
+          backgroundColor: page.backgroundColor,
+          transform: scale !== 1 ? `scale(${scale})` : undefined,
+          transformOrigin: 'top left',
+          position: 'relative',
+          overflow: 'hidden',
+        }}
+      >
+        {sorted.map((el) => (
+          <div
+            key={el.id}
+            style={{
+              position: 'absolute',
+              left: `${el.x}px`,
+              top: `${el.y}px`,
+              width: `${el.width}px`,
+              height: `${el.height}px`,
+              transform: el.rotation ? `rotate(${el.rotation}deg)` : undefined,
+              zIndex: el.zIndex,
+            }}
+          >
+            <EditorialElementView element={el} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+});
