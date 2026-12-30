@@ -679,3 +679,230 @@ export function EditorPage({
       createdAt: ts,
       updatedAt: ts,
     };
+    commitDoc([...pages, newPg], elements, true);
+    setActivePageId(newPg.id);
+    setSelectedIds([]);
+  };
+
+  const handleDuplicatePage = (pageId: string) => {
+    const src = pages.find((p) => p.id === pageId);
+    if (!src || !publication) return;
+    const ts = new Date().toISOString();
+    const newId = makeClientId('pg');
+    const newPg: EditorialPage = {
+      ...src,
+      id: newId,
+      name: `${src.name} Copy`,
+      order: src.order + 1,
+      createdAt: ts,
+      updatedAt: ts,
+    };
+    const clonedEls = elements
+      .filter((e) => e.pageId === pageId)
+      .map((e) => ({ ...e, id: makeClientId('el'), pageId: newId, createdAt: ts, updatedAt: ts }));
+    const idx = pages.findIndex((p) => p.id === pageId);
+    const nextPages = [...pages.slice(0, idx + 1), newPg, ...pages.slice(idx + 1)].map((p, i) => ({
+      ...p,
+      order: i,
+    }));
+    commitDoc(nextPages, [...elements, ...clonedEls], true);
+    setActivePageId(newId);
+  };
+
+  const handleDeletePage = (pageId: string) => {
+    if (pages.length <= 1) return;
+    const nextPages = pages.filter((p) => p.id !== pageId).map((p, i) => ({ ...p, order: i }));
+    const nextEls = elements.filter((e) => e.pageId !== pageId);
+    commitDoc(nextPages, nextEls, true);
+    if (activePageId === pageId) setActivePageId(nextPages[0]?.id ?? '');
+    setSelectedIds([]);
+  };
+
+  const handleMovePage = (pageId: string, dir: -1 | 1) => {
+    const idx = pages.findIndex((p) => p.id === pageId);
+    const target = idx + dir;
+    if (idx === -1 || target < 0 || target >= pages.length) return;
+    const arr = [...pages];
+    [arr[idx], arr[target]] = [arr[target], arr[idx]];
+    const nextPages = arr.map((p, i) => ({ ...p, order: i }));
+    commitDoc(nextPages, elements, true);
+  };
+
+  // Selection & Grouping
+  const handleDuplicateSelected = useCallback(() => {
+    if (selectedElements.length === 0) return;
+    const ts = new Date().toISOString();
+    let z = maxZ + 1;
+    const clones = selectedElements.map((el) => ({
+      ...el,
+      id: makeClientId('el'),
+      x: el.x + 16,
+      y: el.y + 16,
+      zIndex: z++,
+      name: `${el.name} Copy`,
+      groupId: null,
+      createdAt: ts,
+      updatedAt: ts,
+    }));
+    commitDoc(pages, [...elements, ...clones], true);
+    setSelectedIds(clones.map((c) => c.id));
+  }, [selectedElements, maxZ, pages, elements, commitDoc]);
+
+  const handleDeleteSelected = useCallback(() => {
+    if (selectedIds.length === 0) return;
+    const idSet = new Set(selectedIds);
+    commitDoc(
+      pages,
+      elements.filter((e) => !idSet.has(e.id)),
+      true
+    );
+    setSelectedIds([]);
+    setEditingId(null);
+  }, [selectedIds, pages, elements, commitDoc]);
+
+  const handleGroup = () => {
+    if (selectedIds.length < 2) return;
+    const gid = makeClientId('grp');
+    updateElements(selectedIds, () => ({ groupId: gid }));
+  };
+
+  const handleUngroup = () => {
+    updateElements(selectedIds, () => ({ groupId: null }));
+  };
+
+  const handleAlign = (mode: 'left' | 'center-h' | 'right' | 'top' | 'center-v' | 'bottom') => {
+    if (!activePage || selectedElements.length === 0) return;
+    const refBox =
+      selectedElements.length === 1
+        ? {
+            minX: activePage.grid.marginLeft,
+            maxX: activePage.width - activePage.grid.marginRight,
+            minY: activePage.grid.marginTop,
+            maxY: activePage.height - activePage.grid.marginBottom,
+          }
+        : {
+            minX: Math.min(...selectedElements.map((e) => e.x)),
+            maxX: Math.max(...selectedElements.map((e) => e.x + e.width)),
+            minY: Math.min(...selectedElements.map((e) => e.y)),
+            maxY: Math.max(...selectedElements.map((e) => e.y + e.height)),
+          };
+
+    updateElements(
+      selectedElements.map((e) => e.id),
+      (el) => {
+        switch (mode) {
+          case 'left':
+            return { x: refBox.minX };
+          case 'center-h':
+            return { x: refBox.minX + (refBox.maxX - refBox.minX - el.width) / 2 };
+          case 'right':
+            return { x: refBox.maxX - el.width };
+          case 'top':
+            return { y: refBox.minY };
+          case 'center-v':
+            return { y: refBox.minY + (refBox.maxY - refBox.minY - el.height) / 2 };
+          case 'bottom':
+            return { y: refBox.maxY - el.height };
+        }
+      }
+    );
+  };
+
+  const handleDistribute = (axis: 'horizontal' | 'vertical') => {
+    if (selectedElements.length < 3) return;
+    const sorted = [...selectedElements].sort((a, b) => (axis === 'horizontal' ? a.x - b.x : a.y - b.y));
+    const first = sorted[0];
+    const last = sorted[sorted.length - 1];
+    if (axis === 'horizontal') {
+      const span = last.x + last.width - first.x;
+      const totalW = sorted.reduce((s, e) => s + e.width, 0);
+      const gap = (span - totalW) / (sorted.length - 1);
+      let curX = first.x;
+      const map = new Map<string, number>();
+      sorted.forEach((e) => {
+        map.set(e.id, curX);
+        curX += e.width + gap;
+      });
+      updateElements(
+        sorted.map((e) => e.id),
+        (el) => ({ x: map.get(el.id) ?? el.x })
+      );
+    } else {
+      const span = last.y + last.height - first.y;
+      const totalH = sorted.reduce((s, e) => s + e.height, 0);
+      const gap = (span - totalH) / (sorted.length - 1);
+      let curY = first.y;
+      const map = new Map<string, number>();
+      sorted.forEach((e) => {
+        map.set(e.id, curY);
+        curY += e.height + gap;
+      });
+      updateElements(
+        sorted.map((e) => e.id),
+        (el) => ({ y: map.get(el.id) ?? el.y })
+      );
+    }
+  };
+
+  const handleLayerOrder = (dir: 'front' | 'forward' | 'backward' | 'back') => {
+    if (selectedIds.length === 0) return;
+    const id = selectedIds[0];
+    const sorted = [...activePageElements].sort((a, b) => a.zIndex - b.zIndex);
+    const idx = sorted.findIndex((e) => e.id === id);
+    if (idx === -1) return;
+    const item = sorted.splice(idx, 1)[0];
+    if (dir === 'front') sorted.push(item);
+    else if (dir === 'back') sorted.unshift(item);
+    else if (dir === 'forward') sorted.splice(Math.min(sorted.length, idx + 1), 0, item);
+    else sorted.splice(Math.max(0, idx - 1), 0, item);
+
+    const zMap = new Map<string, number>();
+    sorted.forEach((e, i) => zMap.set(e.id, i + 1));
+    commitDoc(
+      pages,
+      elements.map((el) => (zMap.has(el.id) ? { ...el, zIndex: zMap.get(el.id)! } : el)),
+      true
+    );
+  };
+
+  const handleReorderSingleLayer = (id: string, dir: 'up' | 'down') => {
+    const sorted = [...activePageElements].sort((a, b) => a.zIndex - b.zIndex);
+    const idx = sorted.findIndex((e) => e.id === id);
+    if (idx === -1) return;
+    const nextIdx = dir === 'up' ? Math.min(sorted.length - 1, idx + 1) : Math.max(0, idx - 1);
+    if (nextIdx === idx) return;
+    [sorted[idx], sorted[nextIdx]] = [sorted[nextIdx], sorted[idx]];
+    const zMap = new Map<string, number>();
+    sorted.forEach((e, i) => zMap.set(e.id, i + 1));
+    commitDoc(
+      pages,
+      elements.map((el) => (zMap.has(el.id) ? { ...el, zIndex: zMap.get(el.id)! } : el)),
+      true
+    );
+  };
+
+  // Compute snap targets for dragging
+  const getSnapTargets = useCallback(
+    (excludeIds: Set<string>) => {
+      const xs: number[] = [];
+      const ys: number[] = [];
+      if (!activePage) return { xs, ys };
+      const g = activePage.grid;
+      xs.push(0, activePage.width / 2, activePage.width, g.marginLeft, activePage.width - g.marginRight);
+      ys.push(0, activePage.height / 2, activePage.height, g.marginTop, activePage.height - g.marginBottom);
+
+      if (g.columns > 1) {
+        const innerW = activePage.width - g.marginLeft - g.marginRight;
+        const colW = (innerW - g.gutterX * (g.columns - 1)) / g.columns;
+        for (let i = 0; i < g.columns; i++) {
+          const left = g.marginLeft + i * (colW + g.gutterX);
+          xs.push(left, left + colW);
+        }
+      }
+
+      activePage.guides.forEach((gd) => {
+        if (gd.orientation === 'vertical') xs.push(gd.position);
+        else ys.push(gd.position);
+      });
+
+      activePageElements.forEach((el) => {
