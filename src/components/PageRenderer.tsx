@@ -80,3 +80,84 @@ export function EditorialElementView({ element }: { element: EditorialElement })
         />
       </div>
     );
+  }
+
+  if (element.type === 'image') {
+    const zoom = s.cropZoom ?? 1;
+    const posX = s.cropX ?? 50;
+    const posY = s.cropY ?? 50;
+    const filters = [
+      s.grayscale ? `grayscale(${s.grayscale}%)` : '',
+      s.contrast !== undefined && s.contrast !== 100 ? `contrast(${s.contrast}%)` : '',
+      s.brightness !== undefined && s.brightness !== 100 ? `brightness(${s.brightness}%)` : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+
+    return (
+      <div
+        className="w-full h-full relative box-border bg-[#D7D0C3]"
+        style={{
+          ...maskClipPath(s.maskKind, s.borderRadius),
+          opacity,
+          border: s.borderWidth
+            ? `${s.borderWidth}px ${s.borderStyle ?? 'solid'} ${s.borderColor ?? '#24231F'}`
+            : 'none',
+          boxShadow: shadowStyle,
+        }}
+      >
+        {element.assetUrl ? (
+          <img
+            src={element.assetUrl}
+            alt={element.assetAlt || element.name}
+            referrerPolicy="no-referrer"
+            draggable={false}
+            className="w-full h-full block select-none"
+            style={{
+              objectFit: s.objectFit ?? 'cover',
+              objectPosition: `${posX}% ${posY}%`,
+              transform: zoom !== 1 ? `scale(${zoom})` : undefined,
+              filter: filters || undefined,
+            }}
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center caption-4 text-[#524F49] px-2 text-center">
+            Image frame
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // Text-based elements (heading, text, quote, caption, folio)
+  const padX = s.paddingX ?? s.padding ?? 0;
+  const padY = s.paddingY ?? s.padding ?? 0;
+  const hasCols = (s.textColumns ?? 1) > 1;
+
+  return (
+    <div
+      className="w-full h-full box-border overflow-hidden"
+      style={{
+        backgroundColor: s.backgroundColor || 'transparent',
+        border: s.borderWidth
+          ? `${s.borderWidth}px ${s.borderStyle ?? 'solid'} ${s.borderColor ?? '#24231F'}`
+          : 'none',
+        borderRadius: s.borderRadius ? `${s.borderRadius}px` : undefined,
+        padding: `${padY}px ${padX}px`,
+        opacity,
+        fontFamily: s.fontFamily ? `'${s.fontFamily}', Manrope, sans-serif` : `'Manrope', sans-serif`,
+        fontSize: `${s.fontSize ?? 14}px`,
+        fontWeight: s.fontWeight ?? 400,
+        lineHeight: s.lineHeight ?? 1.4,
+        letterSpacing: s.letterSpacing !== undefined ? `${s.letterSpacing}em` : undefined,
+        textAlign: s.textAlign ?? 'left',
+        textTransform: s.textTransform ?? 'none',
+        color: s.color ?? '#24231F',
+        boxShadow: shadowStyle,
+      }}
+    >
+      {element.type === 'quote' ? (
+        <div className="flex flex-col h-full justify-between">
+          <div>
+            <div className="w-8 h-[2px] bg-[#D6533D] mb-3" />
+            <div className="whitespace-pre-wrap break-words">{element.content}</div>
