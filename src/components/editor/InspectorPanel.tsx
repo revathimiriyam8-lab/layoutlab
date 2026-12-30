@@ -214,3 +214,111 @@ export function InspectorPanel({
                 onChange={(e) => onUpdatePage({}, { rows: Math.max(1, Math.min(24, Number(e.target.value) || 6)) })}
                 className="input-editorial w-full py-1.5 font-mono-num"
               />
+            </label>
+            <label className="block">
+              <span className="caption-5 text-[var(--text-tertiary)] block mb-1">Gutter X</span>
+              <input
+                type="number"
+                min={0}
+                max={80}
+                value={page.grid.gutterX}
+                onChange={(e) => onUpdatePage({}, { gutterX: Math.max(0, Number(e.target.value) || 0) })}
+                className="input-editorial w-full py-1.5 font-mono-num"
+              />
+            </label>
+            <label className="block">
+              <span className="caption-5 text-[var(--text-tertiary)] block mb-1">Gutter Y</span>
+              <input
+                type="number"
+                min={0}
+                max={80}
+                value={page.grid.gutterY}
+                onChange={(e) => onUpdatePage({}, { gutterY: Math.max(0, Number(e.target.value) || 0) })}
+                className="input-editorial w-full py-1.5 font-mono-num"
+              />
+            </label>
+          </div>
+
+          <span className="caption-5 text-[var(--text-tertiary)] block pt-1">Margins (px)</span>
+          <div className="grid grid-cols-2 gap-2">
+            {(
+              [
+                ['marginTop', 'Top'],
+                ['marginRight', 'Right'],
+                ['marginBottom', 'Bottom'],
+                ['marginLeft', 'Left'],
+              ] as const
+            ).map(([key, label]) => (
+              <label key={key} className="block">
+                <span className="text-[11px] text-[var(--text-muted)] block mb-0.5">{label}</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={200}
+                  value={page.grid[key]}
+                  onChange={(e) => onUpdatePage({}, { [key]: Math.max(0, Number(e.target.value) || 0) })}
+                  className="input-editorial w-full py-1 font-mono-num"
+                />
+              </label>
+            ))}
+          </div>
+
+          <label className="inline-flex items-center gap-2 body-6 text-[var(--text-primary)] cursor-pointer pt-1">
+            <input
+              type="checkbox"
+              checked={page.grid.baselineEnabled}
+              onChange={(e) => onUpdatePage({}, { baselineEnabled: e.target.checked })}
+              className="accent-[#D6533D]"
+            />
+            Show baseline grid ({page.grid.baselineStep}px)
+          </label>
+
+          {page.guides.length > 0 && (
+            <button
+              type="button"
+              onClick={() => onUpdatePage({ guides: [] })}
+              className="btn-editorial-secondary button-xsm w-full cursor-pointer"
+            >
+              Clear {page.guides.length} custom {page.guides.length === 1 ? 'guide' : 'guides'}
+            </button>
+          )}
+        </div>
+
+        {/* Cover Designer Quick Builder */}
+        <div className="space-y-2.5 pt-4 border-t border-[var(--border-subtle)]">
+          <h3 className="caption-3 text-[var(--text-accent)]">Cover designer blocks</h3>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => onInsertCoverPreset('masthead')} className="btn-editorial-secondary button-xsm cursor-pointer">
+              Masthead
+            </button>
+            <button type="button" onClick={() => onInsertCoverPreset('issue')} className="btn-editorial-secondary button-xsm cursor-pointer">
+              Issue strip
+            </button>
+            <button type="button" onClick={() => onInsertCoverPreset('headline')} className="btn-editorial-secondary button-xsm cursor-pointer">
+              Cover lead
+            </button>
+            <button type="button" onClick={() => onInsertCoverPreset('index')} className="btn-editorial-secondary button-xsm cursor-pointer">
+              Story index
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={() => onInsertCoverPreset('cover-photo')}
+            className="btn-editorial-secondary button-xsm w-full cursor-pointer"
+          >
+            Insert full bleed cover photo
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Multi-selection header
+  if (selectedElements.length > 1) {
+    const ids = selectedElements.map((e) => e.id);
+    const hasGroup = selectedElements.some((e) => Boolean(e.groupId));
+    return (
+      <div className="p-4 space-y-5">
+        <div className="flex items-center justify-between">
+          <h3 className="caption-3 text-[var(--text-accent)]">
+            {selectedElements.length} elements selected
