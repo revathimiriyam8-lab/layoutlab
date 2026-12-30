@@ -183,3 +183,96 @@ export default function App() {
     const res = await api.createPublication(payload);
     await refreshWorkspace();
     navigate(`/editor/${res.publication.id}`);
+    notify('success', `Created "${res.publication.title}".`);
+  };
+
+  const handleUseTemplate = async (tpl: PublicationTemplate) => {
+    try {
+      const res = await api.createPublication({
+        title: `${tpl.name} Edition`,
+        category: tpl.category,
+        formatId: tpl.formatId,
+        templateId: tpl.id,
+      });
+      await refreshWorkspace();
+      navigate(`/editor/${res.publication.id}`);
+      notify('success', `Opened "${res.publication.title}" from template.`);
+    } catch (err) {
+      notify('error', err instanceof ApiError ? err.message : 'Could not create publication from template.');
+    }
+  };
+
+  const handleDuplicatePub = async (id: string) => {
+    try {
+      const res = await api.duplicatePublication(id);
+      await refreshWorkspace();
+      notify('success', `Duplicated as "${res.publication.title}".`);
+    } catch (err) {
+      notify('error', err instanceof ApiError ? err.message : 'Could not duplicate publication.');
+    }
+  };
+
+  const handleDeletePub = async (id: string) => {
+    try {
+      await api.deletePublication(id);
+      await refreshWorkspace();
+      notify('success', 'Publication removed.');
+    } catch (err) {
+      notify('error', err instanceof ApiError ? err.message : 'Could not delete publication.');
+    }
+  };
+
+  const handleExportJson = async (id: string, title: string) => {
+    try {
+      const bundle = await api.exportPublicationJson(id);
+      downloadJsonBundle(bundle, title);
+      notify('success', `Exported JSON bundle for "${title}".`);
+    } catch (err) {
+      notify('error', err instanceof ApiError ? err.message : 'Could not export JSON.');
+    }
+  };
+
+  const handleImportJsonFile = async (file: File) => {
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const res = await api.importPublicationJson(parsed);
+      await refreshWorkspace();
+      notify('success', `Imported "${res.publication.title}".`);
+      navigate(`/editor/${res.publication.id}`);
+    } catch (err) {
+      notify('error', err instanceof ApiError ? err.message : 'Invalid JSON project file.');
+    }
+  };
+
+  const handleSaveDesignSystem = async (ds: DesignSystem) => {
+    try {
+      const res = await api.updateDesignSystem(ds.id, ds);
+      setDesignSystems((prev) => prev.map((x) => (x.id === ds.id ? res.designSystem : x)));
+      notify('success', `Saved "${res.designSystem.name}".`);
+    } catch (err) {
+      notify('error', err instanceof ApiError ? err.message : 'Could not save design system.');
+    }
+  };
+
+  const handleCreateDesignSystem = async (name: string) => {
+    try {
+      const res = await api.createDesignSystem(name);
+      setDesignSystems((prev) => [...prev, res.designSystem]);
+      notify('success', `Created "${res.designSystem.name}".`);
+    } catch (err) {
+      notify('error', err instanceof ApiError ? err.message : 'Could not create design system.');
+    }
+  };
+
+  if (booting) {
+    return (
+      <div className="min-h-screen bg-[var(--surface-canvas)] flex items-center justify-center">
+        <p className="caption-2 text-[var(--text-tertiary)]">Loading LayoutLab...</p>
+      </div>
+    );
+  }
+
+  // Public Info Pages
+  if (path === '/privacy') {
+    return <InfoPage type="privacy" onBackHome={() => navigate('/')} />;
