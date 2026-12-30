@@ -168,3 +168,87 @@ export function SettingsPage({
         </div>
 
         <div className="flex flex-wrap gap-6 pt-2">
+          <label className="inline-flex items-center gap-2 body-5 text-[var(--text-primary)] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={preferences.showGridByDefault}
+              onChange={(e) => handlePref({ showGridByDefault: e.target.checked })}
+              className="accent-[#D6533D]"
+            />
+            Show grid overlay by default
+          </label>
+          <label className="inline-flex items-center gap-2 body-5 text-[var(--text-primary)] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={preferences.showRulersByDefault}
+              onChange={(e) => handlePref({ showRulersByDefault: e.target.checked })}
+              className="accent-[#D6533D]"
+            />
+            Show canvas rulers
+          </label>
+          <label className="inline-flex items-center gap-2 body-5 text-[var(--text-primary)] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={preferences.snapEnabled}
+              onChange={(e) => handlePref({ snapEnabled: e.target.checked })}
+              className="accent-[#D6533D]"
+            />
+            Enable smart snapping
+          </label>
+        </div>
+      </section>
+
+      {/* Password Change */}
+      {!user.isGuest && (
+        <form
+          onSubmit={handlePasswordChange}
+          className="bg-[var(--surface-primary)] border border-[var(--border-primary)] rounded-xl p-6 space-y-4"
+        >
+          <h2 className="heading-6 text-[var(--text-primary)]">Change password</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label className="block">
+              <span className="title-5 text-[var(--text-primary)] block mb-1">Current password</span>
+              <input
+                type="password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                className="input-editorial w-full"
+              />
+            </label>
+            <label className="block">
+              <span className="title-5 text-[var(--text-primary)] block mb-1">New password</span>
+              <input
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="At least 8 characters"
+                className="input-editorial w-full"
+              />
+            </label>
+          </div>
+          <button type="submit" disabled={savingPassword} className="btn-editorial-secondary button-sm cursor-pointer">
+            {savingPassword ? 'Updating...' : 'Update password'}
+          </button>
+        </form>
+      )}
+
+      {/* Workspace Backup */}
+      <section className="bg-[var(--surface-primary)] border border-[var(--border-primary)] rounded-xl p-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 className="heading-6 text-[var(--text-primary)]">Local JSON backup</h2>
+          <p className="body-6 text-[var(--text-secondary)]">
+            Download all publications, pages, elements, preferences, and design systems as a single JSON archive.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={handleBackup}
+          className="btn-editorial-secondary button-sm inline-flex items-center gap-2 cursor-pointer"
+        >
+          <DownloadSimple size={16} />
+          Download backup
+        </button>
+      </section>
+    </div>
+  );
+}
