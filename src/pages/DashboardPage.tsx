@@ -74,3 +74,79 @@ export function DashboardPage({
 
       {/* Recent Publications */}
       <section className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="heading-6 text-[var(--text-primary)]">Recent publications</h2>
+          {publications.length > 0 && (
+            <button
+              type="button"
+              onClick={onViewAllProjects}
+              className="body-5 text-[var(--text-accent)] inline-flex items-center gap-1 hover:underline cursor-pointer"
+            >
+              Open library
+              <ArrowRight size={14} />
+            </button>
+          )}
+        </div>
+
+        {loading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[1, 2, 3].map((k) => (
+              <div key={k} className="rounded-xl border border-[var(--border-primary)] bg-[var(--surface-primary)] overflow-hidden">
+                <div className="h-[220px] skeleton-block" />
+                <div className="p-4 space-y-2">
+                  <div className="h-4 w-2/3 skeleton-block rounded" />
+                  <div className="h-3 w-1/2 skeleton-block rounded" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : publications.length === 0 ? (
+          <EmptyPublicationsCard onNew={onNewPublication} onBrowseTemplates={onViewAllTemplates} />
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {publications.slice(0, 6).map((pub) => {
+              const scale = pub.coverPage ? Math.min(240 / pub.coverPage.width, 200 / pub.coverPage.height) : 0.28;
+              return (
+                <button
+                  key={pub.id}
+                  type="button"
+                  onClick={() => onOpenEditor(pub.id)}
+                  className="group text-left bg-[var(--surface-primary)] border border-[var(--border-primary)] hover:border-[var(--border-strong)] rounded-xl overflow-hidden transition-colors cursor-pointer flex flex-col"
+                >
+                  <div className="h-[228px] bg-[var(--surface-desk)] flex items-center justify-center p-4 overflow-hidden border-b border-[var(--border-subtle)]">
+                    {pub.coverPage ? (
+                      <div className="shadow-sm border border-[#C3BCB0] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.02]">
+                        <PageSurface
+                          page={pub.coverPage}
+                          elements={pub.coverElements || []}
+                          scale={scale}
+                        />
+                      </div>
+                    ) : (
+                      <FileText size={32} className="text-[var(--text-muted)]" />
+                    )}
+                  </div>
+                  <div className="p-4 flex-1 flex flex-col justify-between gap-2">
+                    <div>
+                      <div className="flex items-center gap-2 caption-5 text-[var(--text-tertiary)] mb-1">
+                        <span>{pub.category}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="tabular-nums">{pub.pageCount} pages</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{pub.status}</span>
+                      </div>
+                      <h3 className="title-2 text-[var(--text-primary)] truncate">{pub.title}</h3>
+                    </div>
+                    <p className="caption-5 text-[var(--text-muted)] inline-flex items-center gap-1">
+                      <Clock size={12} />
+                      Updated {formatRelativeDate(pub.updatedAt)}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Bottom Split: Templates & Activity */}
