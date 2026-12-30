@@ -368,3 +368,95 @@ export default function App() {
       path === '/templates' ||
       path === '/design-system' ||
       path === '/settings')
+  ) {
+    const view: WorkspaceView =
+      path === '/projects'
+        ? 'projects'
+        : path === '/templates'
+        ? 'templates'
+        : path === '/design-system'
+        ? 'design-system'
+        : path === '/settings'
+        ? 'settings'
+        : 'dashboard';
+
+    return (
+      <>
+        <WorkspaceShell
+          activeView={view}
+          user={user}
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
+          onSelectView={(v) => navigate(`/${v}`)}
+          onNewPublication={() => setShowNewModal(true)}
+          onLogout={handleLogout}
+          onGoHome={() => navigate('/')}
+        >
+          {view === 'dashboard' && (
+            <DashboardPage
+              user={user}
+              publications={publications}
+              templates={templates}
+              activity={activity}
+              loading={loadingWorkspace}
+              onOpenEditor={(id) => navigate(`/editor/${id}`)}
+              onNewPublication={() => setShowNewModal(true)}
+              onUseTemplate={handleUseTemplate}
+              onViewAllProjects={() => navigate('/projects')}
+              onViewAllTemplates={() => navigate('/templates')}
+            />
+          )}
+
+          {view === 'projects' && (
+            <ProjectsPage
+              publications={publications}
+              onOpenEditor={(id) => navigate(`/editor/${id}`)}
+              onNewPublication={() => setShowNewModal(true)}
+              onDuplicate={handleDuplicatePub}
+              onDelete={handleDeletePub}
+              onExportJson={handleExportJson}
+              onImportJsonFile={handleImportJsonFile}
+              onBrowseTemplates={() => navigate('/templates')}
+            />
+          )}
+
+          {view === 'templates' && (
+            <TemplatesPage templates={templates} onUseTemplate={handleUseTemplate} />
+          )}
+
+          {view === 'design-system' && (
+            <DesignSystemPage
+              systems={designSystems}
+              onSaveSystem={handleSaveDesignSystem}
+              onCreateSystem={handleCreateDesignSystem}
+            />
+          )}
+
+          {view === 'settings' && (
+            <SettingsPage
+              user={user}
+              preferences={{ ...preferences, theme }}
+              onUserUpdated={setUser}
+              onPrefsUpdated={(p) => {
+                setPreferences(p);
+                setTheme(p.theme);
+              }}
+              onNotify={(type, msg) => notify(type, msg)}
+            />
+          )}
+        </WorkspaceShell>
+
+        {showNewModal && (
+          <NewPublicationModal
+            onClose={() => setShowNewModal(false)}
+            onCreate={handleCreatePublication}
+          />
+        )}
+
+        <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
+      </>
+    );
+  }
+
+  return <InfoPage type="404" onBackHome={() => navigate('/')} />;
+}
