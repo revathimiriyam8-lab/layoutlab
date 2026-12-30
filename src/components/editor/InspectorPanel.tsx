@@ -970,3 +970,111 @@ export function InspectorPanel({
               <select
                 value={s.shapeKind ?? 'rect'}
                 onChange={(e) => patchStyle({ shapeKind: e.target.value as ShapeKind })}
+                className="input-editorial w-full py-1"
+              >
+                <option value="rect">Rectangle</option>
+                <option value="ellipse">Circle / Ellipse</option>
+                <option value="pill">Pill</option>
+                <option value="arch">Arch</option>
+                <option value="diamond">Diamond</option>
+                <option value="double-rule">Double rule</option>
+              </select>
+            </label>
+          )}
+
+          <div>
+            <span className="caption-5 text-[var(--text-tertiary)] block mb-1.5">
+              {isLine ? 'Rule color' : 'Fill color'}
+            </span>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {swatches.map((sw) => (
+                <button
+                  key={sw.id}
+                  type="button"
+                  onClick={() => patchStyle({ backgroundColor: sw.hex })}
+                  className="w-6 h-6 rounded border border-[var(--border-primary)] cursor-pointer"
+                  style={{ backgroundColor: sw.hex }}
+                />
+              ))}
+              <input
+                type="color"
+                value={s.backgroundColor && s.backgroundColor !== 'transparent' ? s.backgroundColor : '#D6533D'}
+                onChange={(e) => patchStyle({ backgroundColor: e.target.value })}
+                className="w-6 h-6 rounded border border-[var(--border-primary)] bg-transparent p-0 cursor-pointer"
+              />
+              {isShape && (
+                <button
+                  type="button"
+                  onClick={() => patchStyle({ backgroundColor: 'transparent' })}
+                  className="caption-5 px-2 py-0.5 rounded border border-[var(--border-primary)] cursor-pointer"
+                >
+                  None
+                </button>
+              )}
+            </div>
+          </div>
+
+          {isLine ? (
+            <label className="block">
+              <span className="caption-5 text-[var(--text-tertiary)] block mb-0.5">Stroke thickness (px)</span>
+              <input
+                type="number"
+                min={1}
+                max={24}
+                value={s.strokeWidth ?? 1}
+                onChange={(e) => patchStyle({ strokeWidth: Math.max(1, Number(e.target.value) || 1) })}
+                className="input-editorial w-full py-1 font-mono-num"
+              />
+            </label>
+          ) : (
+            <div className="grid grid-cols-2 gap-2">
+              <label className="block">
+                <span className="caption-5 text-[var(--text-tertiary)] block mb-0.5">Border px</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={20}
+                  value={s.borderWidth ?? 0}
+                  onChange={(e) => patchStyle({ borderWidth: Math.max(0, Number(e.target.value) || 0) })}
+                  className="input-editorial w-full py-1 font-mono-num"
+                />
+              </label>
+              <label className="block">
+                <span className="caption-5 text-[var(--text-tertiary)] block mb-0.5">Border color</span>
+                <input
+                  type="color"
+                  value={s.borderColor || '#24231F'}
+                  onChange={(e) => patchStyle({ borderColor: e.target.value })}
+                  className="w-full h-[30px] rounded border border-[var(--border-primary)] bg-transparent p-0 cursor-pointer"
+                />
+              </label>
+              <label className="block">
+                <span className="caption-5 text-[var(--text-tertiary)] block mb-0.5">Corner radius</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={120}
+                  value={s.borderRadius ?? 0}
+                  onChange={(e) => patchStyle({ borderRadius: Math.max(0, Number(e.target.value) || 0) })}
+                  className="input-editorial w-full py-1 font-mono-num"
+                />
+              </label>
+              <label className="block">
+                <span className="caption-5 text-[var(--text-tertiary)] block mb-0.5">Shadow</span>
+                <select
+                  value={s.shadow ?? 'none'}
+                  onChange={(e) => patchStyle({ shadow: e.target.value as 'none' | 'subtle' | 'lift' })}
+                  className="input-editorial w-full py-1"
+                >
+                  <option value="none">None</option>
+                  <option value="subtle">Subtle</option>
+                  <option value="lift">Lift</option>
+                </select>
+              </label>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
