@@ -1359,3 +1359,230 @@ export function EditorPage({
   };
 
   const handleApplyTemplatePage = (tpl: PublicationTemplate, mode: 'replace' | 'append') => {
+    if (!publication || !activePage) return;
+    const seed = tpl.pages[0];
+    if (!seed) return;
+    const ts = new Date().toISOString();
+
+    if (mode === 'replace') {
+      const nextPages = pages.map((pg) =>
+        pg.id === activePage.id
+          ? {
+              ...pg,
+              width: seed.width,
+              height: seed.height,
+              widthMm: seed.widthMm,
+              heightMm: seed.heightMm,
+              backgroundColor: seed.backgroundColor,
+              grid: { ...seed.grid },
+              updatedAt: ts,
+            }
+          : pg
+      );
+      const otherEls = elements.filter((el) => el.pageId !== activePage.id);
+      const seededEls: EditorialElement[] = seed.elements.map((elSeed) => ({
+        ...elSeed,
+        id: makeClientId('el'),
+        pageId: activePage.id,
+        publicationId: publication.id,
+        style: { ...elSeed.style },
+        createdAt: ts,
+        updatedAt: ts,
+      }));
+      commitDoc(nextPages, [...otherEls, ...seededEls], true);
+      setSelectedIds([]);
+      onNotify('success', `Applied "${tpl.name}" layout to current page.`);
+    } else {
+      const newPgId = makeClientId('pg');
+      const newPg: EditorialPage = {
+        id: newPgId,
+        publicationId: publication.id,
+        name: tpl.name,
+        order: pages.length,
+        isCover: seed.isCover,
+        width: seed.width,
+        height: seed.height,
+        widthMm: seed.widthMm,
+        heightMm: seed.heightMm,
+        backgroundColor: seed.backgroundColor,
+        grid: { ...seed.grid },
+        guides: [],
+        createdAt: ts,
+        updatedAt: ts,
+      };
+      const seededEls: EditorialElement[] = seed.elements.map((elSeed) => ({
+        ...elSeed,
+        id: makeClientId('el'),
+        pageId: newPgId,
+        publicationId: publication.id,
+        style: { ...elSeed.style },
+        createdAt: ts,
+        updatedAt: ts,
+      }));
+      commitDoc([...pages, newPg], [...elements, ...seededEls], true);
+      setActivePageId(newPgId);
+      setSelectedIds([]);
+      onNotify('success', `Appended "${tpl.name}" as page ${pages.length + 1}.`);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="h-screen flex flex-col bg-[var(--surface-canvas)] p-6 gap-4">
+        <div className="h-12 w-full rounded-lg skeleton-block" />
+        <div className="flex-1 grid grid-cols-12 gap-4">
+          <div className="col-span-2 rounded-lg skeleton-block" />
+          <div className="col-span-8 rounded-lg skeleton-block" />
+          <div className="col-span-2 rounded-lg skeleton-block" />
+        </div>
+      </div>
+    );
+  }
+
+  if (loadError || !publication || !activePage) {
+    return (
+      <div className="h-screen flex items-center justify-center bg-[var(--surface-canvas)] p-6">
+        <div className="max-w-md w-full rounded-xl border border-[var(--border-primary)] bg-[var(--surface-primary)] p-8 text-center space-y-4">
+          <h1 className="heading-5 text-[var(--text-primary)]">Could not open publication</h1>
+          <p className="body-6 text-[var(--text-secondary)]">{loadError || 'This edition may have been removed.'}</p>
+          <button type="button" onClick={onBackDashboard} className="btn-editorial-primary button-sm cursor-pointer">
+            Return to dashboard
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const singleSelected = selectedElements.length === 1 ? selectedElements[0] : null;
+  const pageIndex = pages.findIndex((p) => p.id === activePage.id);
+
+  // Build grid column positions
+  const g = activePage.grid;
+  const innerW = Math.max(0, activePage.width - g.marginLeft - g.marginRight);
+  const colW = g.columns > 0 ? (innerW - g.gutterX * Math.max(0, g.columns - 1)) / g.columns : innerW;
+
+  const innerH = Math.max(0, activePage.height - g.marginTop - g.marginBottom);
+  const rowH = g.rows > 0 ? (innerH - g.gutterY * Math.max(0, g.rows - 1)) / g.rows : innerH;
+
+  return (
+    <div className="h-screen flex flex-col overflow-hidden bg-[var(--surface-desk)] text-[var(--text-primary)]">
+      {/* Top Toolbar */}
+      <header className="h-14 shrink-0 px-3 bg-[var(--surface-primary)] border-b border-[var(--border-primary)] flex items-center justify-between gap-2 overflow-x-auto">
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              if (saveState === 'dirty') void saveNow();
+              onBackDashboard();
+            }}
+            className="btn-editorial-ghost button-xsm inline-flex items-center gap-1 cursor-pointer"
+          >
+            <ArrowLeft size={15} />
+            Desk
+          </button>
+          <div className="h-5 w-[1px] bg-[var(--border-primary)]" />
+          <input
+            type="text"
+            value={publication.title}
+            onChange={(e) => {
+              setPublication({ ...publication, title: e.target.value });
+              setSaveState('dirty');
+            }}
+            aria-label="Publication title"
+            className="title-4 bg-transparent text-[var(--text-primary)] px-2 py-1 rounded hover:bg-[var(--surface-primary-hover)] focus:bg-[var(--surface-secondary)] focus:outline-none w-36 sm:w-44 truncate"
+          />
+          <span className="hidden xl:inline caption-5 text-[var(--text-muted)] whitespace-nowrap">
+            {saveState === 'saving'
+              ? 'Saving...'
+              : saveState === 'dirty'
+              ? 'Unsaved changes'
+              : saveState === 'error'
+              ? 'Save failed'
+              : lastSavedAt
+              ? 'Saved'
+              : ''}
+          </span>
+        </div>
+
+        {/* Tool Strip */}
+        <div className="flex items-center gap-0.5 bg-[var(--surface-secondary)] border border-[var(--border-primary)] rounded-lg p-0.5 shrink-0">
+          {(
+            [
+              ['select', Selection, 'Select (V)'],
+              ['hand', Hand, 'Pan (H)'],
+              ['heading', TextH, 'Headline'],
+              ['text', TextT, 'Text (T)'],
+              ['quote', Quotes, 'Pull Quote'],
+              ['image', ImageIcon, 'Image'],
+              ['rect', Rectangle, 'Rectangle (R)'],
+              ['ellipse', Circle, 'Circle (O)'],
+              ['line', Minus, 'Line (L)'],
+              ['frame', FrameCorners, 'Frame (F)'],
+            ] as const
+          ).map(([id, Icon, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setTool(id)}
+              title={label}
+              aria-label={label}
+              className={`w-8 h-8 rounded flex items-center justify-center transition-colors cursor-pointer ${
+                tool === id
+                  ? 'bg-[var(--surface-inverted)] text-[var(--text-inverted)]'
+                  : 'text-[var(--text-secondary)] hover:bg-[var(--surface-primary-hover)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              <Icon size={16} />
+            </button>
+          ))}
+        </div>
+
+        {/* Right Controls */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            disabled={historyIndex <= 0}
+            onClick={handleUndo}
+            title="Undo (Ctrl+Z)"
+            aria-label="Undo"
+            className="w-8 h-8 rounded flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--surface-primary-hover)] disabled:opacity-35 cursor-pointer"
+          >
+            <ArrowCounterClockwise size={16} />
+          </button>
+          <button
+            type="button"
+            disabled={historyIndex >= history.length - 1}
+            onClick={handleRedo}
+            title="Redo (Ctrl+Shift+Z)"
+            aria-label="Redo"
+            className="w-8 h-8 rounded flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--surface-primary-hover)] disabled:opacity-35 cursor-pointer"
+          >
+            <ArrowClockwise size={16} />
+          </button>
+
+          <div className="h-5 w-[1px] bg-[var(--border-primary)] mx-0.5" />
+
+          <button
+            type="button"
+            onClick={() => setShowGrid((v) => !v)}
+            title="Toggle grid overlay"
+            className={`w-8 h-8 rounded flex items-center justify-center cursor-pointer ${
+              showGrid ? 'bg-[var(--surface-accent-subtle)] text-[var(--text-accent)]' : 'text-[var(--text-secondary)] hover:bg-[var(--surface-primary-hover)]'
+            }`}
+          >
+            <GridFour size={16} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowRulers((v) => !v)}
+            title="Toggle rulers"
+            className={`w-8 h-8 rounded flex items-center justify-center cursor-pointer ${
+              showRulers ? 'bg-[var(--surface-accent-subtle)] text-[var(--text-accent)]' : 'text-[var(--text-secondary)] hover:bg-[var(--surface-primary-hover)]'
+            }`}
+          >
+            <Ruler size={16} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setSnapEnabled((v) => !v)}
+            title="Toggle snapping"
