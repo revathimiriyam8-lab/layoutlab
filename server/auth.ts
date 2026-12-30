@@ -84,3 +84,89 @@ export async function revokeSession(token: string): Promise<void> {
   const tokenHash = hashSessionToken(token);
   const sessions = readJsonFile<StoredSession[]>(STORE_FILES.sessions, []);
   const remaining = sessions.filter((s) => s.tokenHash !== tokenHash);
+  await writeJsonFile(STORE_FILES.sessions, remaining);
+}
+
+export function emitSessionCookie(res: Response, token: string): void {
+  const maxAgeSeconds = Math.floor(SESSION_TTL_MS / 1000);
+  res.setHeader(
+    'Set-Cookie',
+    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=${maxAgeSeconds}`
+  );
+}
+
+export function clearSessionCookie(res: Response): void {
+  res.setHeader(
+    'Set-Cookie',
+    `${SESSION_COOKIE_NAME}=; Path=/; HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=0`
+  );
+}
+
+export interface AuthedRequest extends Request {
+  user?: UserProfile;
+  sessionToken?: string;
+}
+
+export function verifyCsrfOnMutation(req: Request, res: Response, next: NextFunction): void {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+    return next();
+  }
+  const requestedWith = req.get('X-Requested-With');
+  if (requestedWith === 'LayoutLab') {
+    return next();
+  }
+  const origin = req.get('Origin');
+  const host = req.get('X-Forwarded-Host') || req.get('Host');
+  if (origin && host) {
+    try {
+      const originHost = new URL(origin).host;
+      if (originHost === host) {
+        return next();
+      }
+    } catch {
+      res.status(403).json({ error: 'Request origin could not be verified.' });
+      return;
+    }
+  }
+  const fetchSite = req.get('Sec-Fetch-Site');
+  if (!origin && (!fetchSite || fetchSite === 'same-origin' || fetchSite === 'none')) {
+    return next();
+  }
+  res.status(403).json({ error: 'Cross origin request blocked. Reload the page and try again.' });
+}
+
+export function attachOptionalUser(req: AuthedRequest, _res: Response, next: NextFunction): void {
+  const cookies = parseCookies(req.headers.cookie);
+  const bearer = req.get('Authorization')?.replace(/^Bearer\s+/i, '').trim();
+  const token = bearer || cookies[SESSION_COOKIE_NAME];
+
+  if (!token) {
+    return next();
+  }
+
+  const tokenHash = hashSessionToken(token);
+  const sessions = readJsonFile<StoredSession[]>(STORE_FILES.sessions, []);
+  const session = sessions.find(
+    (s) => s.tokenHash === tokenHash && new Date(s.expiresAt).getTime() > Date.now()
+  );
+
+  if (!session) {
+    return next();
+  }
+
+  const users = readJsonFile<StoredUser[]>(STORE_FILES.users, []);
+  const user = users.find((u) => u.id === session.userId);
+  if (user) {
+    req.user = toPublicUser(user);
+    req.sessionToken = token;
+  }
+  next();
+}
+
+export function requireAuth(req: AuthedRequest, res: Response, next: NextFunction): void {
+  if (!req.user) {
+    res.status(401).json({ error: 'Please sign in to access your LayoutLab workspace.' });
+    return;
+  }
+  next();
+}
