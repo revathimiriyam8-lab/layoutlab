@@ -640,3 +640,110 @@ export function LandingPage({
                 <h2 className="heading-3 text-[var(--text-primary)]">
                   Open ready multi page structures and customize every frame
                 </h2>
+              </div>
+              <button
+                type="button"
+                onClick={onOpenStudio}
+                className="btn-editorial-secondary button-sm cursor-pointer"
+              >
+                Browse all templates
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {templates.slice(0, 6).map((tpl) => (
+                <article
+                  key={tpl.id}
+                  className="bg-[var(--surface-secondary)] border border-[var(--border-primary)] rounded-xl overflow-hidden flex flex-col"
+                >
+                  <div className="aspect-[4/3] bg-[var(--surface-tertiary)] overflow-hidden">
+                    <img
+                      src={tpl.coverPreviewUrl || HERO_IMG_CERAMICS}
+                      alt={`${tpl.name} editorial layout preview`}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                    <div>
+                      <div className="flex items-center gap-2 caption-5 text-[var(--text-tertiary)] mb-2">
+                        <span>{tpl.category}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="tabular-nums">{tpl.pageCount} pages</span>
+                      </div>
+                      <h3 className="title-2 text-[var(--text-primary)] mb-1">{tpl.name}</h3>
+                      <p className="body-6 text-[var(--text-secondary)]">{tpl.description}</p>
+                    </div>
+                    <div className="flex items-center justify-between pt-2 border-t border-[var(--border-subtle)]">
+                      <span className="caption-5 font-mono-num text-[var(--text-muted)]">
+                        {tpl.dimensionsLabel}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={onOpenStudio}
+                        className="button-xsm text-[var(--text-accent)] hover:underline cursor-pointer"
+                      >
+                        Use template
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* How it works — 3 Steps */}
+        <section
+          id="workflow"
+          ref={workflowReveal.ref}
+          className={`py-20 md:py-24 px-6 md:px-12 border-t border-[var(--border-subtle)] reveal-section ${
+            workflowReveal.visible ? 'is-visible' : ''
+          }`}
+        >
+          <div className="max-w-[1200px] mx-auto">
+            <div className="max-w-[680px] mb-12">
+              <p className="caption-3 text-[var(--text-accent)] mb-3">Workflow</p>
+              <h2 className="heading-3 text-[var(--text-primary)]">
+                From blank sheet to finished publication in three steps
+              </h2>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {[
+                {
+                  step: '01',
+                  title: 'Choose format or template',
+                  text: 'Pick a magazine, broadsheet, poster, brochure, report, or square monograph with preconfigured margins and grid proportions.',
+                },
+                {
+                  step: '02',
+                  title: 'Compose on the live canvas',
+                  text: 'Drag headlines, body columns, pull quotes, shapes, rules, and uploaded images directly onto pages with snapping guides and layer control.',
+                },
+                {
+                  step: '03',
+                  title: 'Preview and export cleanly',
+                  text: 'Inspect single pages or facing spreads, then download multi page PDFs, crisp PNGs, editable vector SVGs, or portable JSON bundles.',
+                },
+              ].map((item) => (
+                <div
+                  key={item.step}
+                  className="bg-[var(--surface-primary)] border border-[var(--border-primary)] rounded-xl p-6 space-y-4"
+                >
+                  <span className="font-mono-num title-1 text-[var(--text-accent)] block">{item.step}</span>
+                  <h3 className="title-2 text-[var(--text-primary)]">{item.title}</h3>
+                  <p className="body-6 text-[var(--text-secondary)]">{item.text}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* FAQ */}
+        <section
+          id="faq"
+          ref={faqReveal.ref}
+          className={`py-20 md:py-24 px-6 md:px-12 border-t border-[var(--border-subtle)] reveal-section ${
+            faqReveal.visible ? 'is-visible' : ''
+          }`}
+        >
