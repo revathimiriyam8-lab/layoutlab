@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-5" style="max-width: 440px;">
+  <h1 class="h3 fw-semibold mb-2">{% if mode == 'register' %}Create account{% else %}Sign in{% endif %}</h1>
+  <p class="ll-muted mb-4">Use your local LayoutLab studio credentials.</p>
+  <form method="post" class="card p-4 ll-card">
+    {% if mode == 'register' %}
+      <div class="mb-3">
+        <label class="form-label">Full name</label>
+        <input class="form-control" name="name" required />
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Studio name</label>
+        <input class="form-control" name="studio_name" />
+      </div>
+    {% endif %}
+    <div class="mb-3">
+      <label class="form-label">Email address</label>
+      <input class="form-control" type="email" name="email" required />
+    </div>
+    <div class="mb-4">
+      <label class="form-label">Password</label>
+      <input class="form-control" type="password" name="password" required />
+    </div>
+    <button type="submit" class="btn ll-btn-primary w-100">
+      {% if mode == 'register' %}Create workspace{% else %}Sign in{% endif %}
+    </button>
+  </form>
+</div>
+{% endblock %}
