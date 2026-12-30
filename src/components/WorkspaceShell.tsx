@@ -284,3 +284,98 @@ export function WorkspaceShell({
           type="button"
           onClick={onLogout}
           className="w-full flex items-center gap-2 px-3 py-2 rounded-md body-6 text-[var(--text-secondary)] hover:text-[var(--text-error)] hover:bg-[var(--surface-error-subtle)] transition-colors cursor-pointer"
+        >
+          <SignOut size={16} />
+          Sign out
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen flex bg-[var(--surface-canvas)] text-[var(--text-primary)]">
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:block w-[248px] shrink-0 bg-[var(--surface-primary)] border-r border-[var(--border-primary)] sticky top-0 h-screen">
+        {renderNav()}
+      </aside>
+
+      {/* Mobile Top Bar */}
+      <div className="flex-1 flex flex-col min-w-0">
+        <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-[var(--surface-primary)] border-b border-[var(--border-primary)]">
+          <button
+            type="button"
+            onClick={onGoHome}
+            className="flex items-center gap-2 title-3 font-semibold text-[var(--text-primary)] cursor-pointer"
+          >
+            <LayoutLabMark size={20} />
+            LayoutLab
+          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onNewPublication}
+              className="btn-editorial-primary button-xsm inline-flex items-center gap-1 cursor-pointer"
+            >
+              <Plus size={14} weight="bold" />
+              New
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(true)}
+              aria-label="Open menu"
+              className="w-9 h-9 flex items-center justify-center rounded-md text-[var(--text-primary)] hover:bg-[var(--surface-primary-hover)] cursor-pointer"
+            >
+              <List size={20} />
+            </button>
+          </div>
+        </header>
+
+        {mobileNavOpen && (
+          <div className="fixed inset-0 z-50 lg:hidden flex">
+            <div className="w-[264px] max-w-[82vw] h-full bg-[var(--surface-primary)] border-r border-[var(--border-primary)]">
+              {renderNav(() => setMobileNavOpen(false))}
+            </div>
+            <button
+              type="button"
+              aria-label="Close navigation drawer"
+              onClick={() => setMobileNavOpen(false)}
+              className="flex-1 bg-black/40 cursor-pointer"
+            />
+          </div>
+        )}
+
+        <main className="flex-1 p-5 md:p-8 lg:p-10 max-w-[1320px] w-full mx-auto">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+export function EmptyPublicationsCard({
+  onNew,
+  onBrowseTemplates,
+}: {
+  onNew: () => void;
+  onBrowseTemplates: () => void;
+}) {
+  return (
+    <div className="rounded-xl border border-[var(--border-primary)] bg-[var(--surface-primary)] p-10 text-center space-y-4">
+      <div className="w-12 h-12 rounded-lg bg-[var(--surface-tertiary)] mx-auto flex items-center justify-center text-[var(--text-secondary)]">
+        <BookOpen size={24} />
+      </div>
+      <h3 className="heading-6 text-[var(--text-primary)]">No publications yet</h3>
+      <p className="body-6 text-[var(--text-secondary)] max-w-[400px] mx-auto">
+        Create a blank publication with your chosen grid proportions or open a multi page editorial template.
+      </p>
+      <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+        <button type="button" onClick={onNew} className="btn-editorial-primary button-sm cursor-pointer">
+          New publication
+        </button>
+        <button type="button" onClick={onBrowseTemplates} className="btn-editorial-secondary button-sm cursor-pointer">
+          Browse templates
+        </button>
+      </div>
+    </div>
+  );
+}
