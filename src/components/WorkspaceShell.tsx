@@ -94,3 +94,98 @@ export function NewPublicationModal({
             <label htmlFor="np-title" className="block title-5 text-[var(--text-primary)] mb-1">
               Title
             </label>
+            <input
+              id="np-title"
+              autoFocus
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Autumn Monograph"
+              className="input-editorial w-full"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="np-subtitle" className="block title-5 text-[var(--text-primary)] mb-1">
+              Subtitle
+            </label>
+            <input
+              id="np-subtitle"
+              type="text"
+              value={subtitle}
+              onChange={(e) => setSubtitle(e.target.value)}
+              placeholder="Essays on print, space, and material craft"
+              className="input-editorial w-full"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="np-category" className="block title-5 text-[var(--text-primary)] mb-1">
+                Category
+              </label>
+              <select
+                id="np-category"
+                value={category}
+                onChange={(e) => setCategory(e.target.value as PublicationCategory)}
+                className="input-editorial w-full"
+              >
+                {(['Magazine', 'Newspaper', 'Fashion', 'Portfolio', 'Brochure', 'Report', 'Poster'] as const).map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="np-issue" className="block title-5 text-[var(--text-primary)] mb-1">
+                Issue number
+              </label>
+              <input
+                id="np-issue"
+                type="text"
+                value={issueNumber}
+                onChange={(e) => setIssueNumber(e.target.value)}
+                className="input-editorial w-full font-mono-num"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="np-format" className="block title-5 text-[var(--text-primary)] mb-1">
+              Page format
+            </label>
+            <select
+              id="np-format"
+              value={formatId}
+              onChange={(e) => setFormatId(e.target.value as PageFormatId)}
+              className="input-editorial w-full"
+            >
+              {PAGE_FORMATS.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.label} ({f.widthMm} × {f.heightMm} mm)
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <button type="button" onClick={onClose} className="btn-editorial-secondary button-sm cursor-pointer">
+              Cancel
+            </button>
+            <button type="submit" disabled={saving} className="btn-editorial-primary button-sm cursor-pointer">
+              {saving ? 'Creating...' : 'Create publication'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+export function WorkspaceShell({
+  activeView,
+  user,
+  theme,
+  onToggleTheme,
+  onSelectView,
+  onNewPublication,
+  onLogout,
