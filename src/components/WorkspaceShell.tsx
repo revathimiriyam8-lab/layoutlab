@@ -189,3 +189,98 @@ export function WorkspaceShell({
   onSelectView,
   onNewPublication,
   onLogout,
+  onGoHome,
+  children,
+}: {
+  activeView: WorkspaceView;
+  user: UserProfile;
+  theme: 'light' | 'dark';
+  onToggleTheme: () => void;
+  onSelectView: (view: WorkspaceView) => void;
+  onNewPublication: () => void;
+  onLogout: () => void;
+  onGoHome: () => void;
+  children: React.ReactNode;
+}) {
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  const navItems: { id: WorkspaceView; label: string; icon: typeof House }[] = [
+    { id: 'dashboard', label: 'Dashboard', icon: House },
+    { id: 'projects', label: 'Project library', icon: FolderOpen },
+    { id: 'templates', label: 'Templates', icon: SquaresFour },
+    { id: 'design-system', label: 'Design system', icon: Palette },
+    { id: 'settings', label: 'Settings', icon: GearSix },
+  ];
+
+  const renderNav = (onAfterClick?: () => void) => (
+    <div className="flex flex-col h-full justify-between p-4">
+      <div className="space-y-6">
+        <button
+          type="button"
+          onClick={onGoHome}
+          className="flex items-center gap-2.5 title-3 font-semibold text-[var(--text-primary)] px-2 cursor-pointer"
+        >
+          <LayoutLabMark size={22} />
+          LayoutLab
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            onNewPublication();
+            onAfterClick?.();
+          }}
+          className="btn-editorial-primary button-sm w-full inline-flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <Plus size={15} weight="bold" />
+          New publication
+        </button>
+
+        <nav aria-label="Workspace navigation" className="space-y-1">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = activeView === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  onSelectView(item.id);
+                  onAfterClick?.();
+                }}
+                aria-current={active ? 'page' : undefined}
+                className={`w-full flex items-center gap-3 px-3 py-2 rounded-md body-5 transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[var(--surface-primary-hover)] text-[var(--text-primary)] font-semibold'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--surface-primary-hover)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <Icon size={18} weight={active ? 'fill' : 'regular'} />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+
+      <div className="space-y-3 pt-4 border-t border-[var(--border-subtle)]">
+        <button
+          type="button"
+          onClick={onToggleTheme}
+          className="w-full flex items-center justify-between px-3 py-2 rounded-md body-6 text-[var(--text-secondary)] hover:bg-[var(--surface-primary-hover)] hover:text-[var(--text-primary)] cursor-pointer"
+        >
+          <span className="flex items-center gap-2">
+            {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
+            {theme === 'light' ? 'Darkroom mode' : 'Paper light mode'}
+          </span>
+        </button>
+
+        <div className="px-3 py-2 rounded-lg bg-[var(--surface-canvas)] border border-[var(--border-subtle)]">
+          <p className="body-4 text-[var(--text-primary)] truncate">{user.name}</p>
+          <p className="caption-5 text-[var(--text-tertiary)] truncate">{user.studioName || user.email}</p>
+        </div>
+
+        <button
+          type="button"
+          onClick={onLogout}
+          className="w-full flex items-center gap-2 px-3 py-2 rounded-md body-6 text-[var(--text-secondary)] hover:text-[var(--text-error)] hover:bg-[var(--surface-error-subtle)] transition-colors cursor-pointer"
