@@ -2040,3 +2040,229 @@ export function EditorPage({
                             key={`bl-${i}`}
                             style={{
                               position: 'absolute',
+                              left: 0,
+                              right: 0,
+                              top: i * g.baselineStep,
+                              borderTop: '1px solid rgba(36, 35, 31, 0.08)',
+                            }}
+                          />
+                        ))}
+                    </div>
+                  )}
+
+                  {/* Custom User Guides */}
+                  {activePage.guides.map((gd) => (
+                    <div
+                      key={gd.id}
+                      aria-hidden="true"
+                      className="pointer-events-none absolute z-[9100]"
+                      style={
+                        gd.orientation === 'vertical'
+                          ? { left: gd.position, top: 0, bottom: 0, borderLeft: '1px solid #1E74D1' }
+                          : { top: gd.position, left: 0, right: 0, borderTop: '1px solid #1E74D1' }
+                      }
+                    />
+                  ))}
+
+                  {/* Live Snapping Alignment Guides */}
+                  {snapGuides.map((sg, idx) => (
+                    <div
+                      key={`${sg.orientation}-${sg.position}-${idx}`}
+                      aria-hidden="true"
+                      className="pointer-events-none absolute z-[9200]"
+                      style={
+                        sg.orientation === 'vertical'
+                          ? { left: sg.position, top: 0, bottom: 0, borderLeft: '1px solid #D6533D' }
+                          : { top: sg.position, left: 0, right: 0, borderTop: '1px solid #D6533D' }
+                      }
+                    />
+                  ))}
+
+                  {/* Marquee Selection Box */}
+                  {marquee && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute z-[9300] border border-[#D6533D] bg-[#D6533D]/10"
+                      style={{
+                        left: Math.min(marquee.startX, marquee.curX),
+                        top: Math.min(marquee.startY, marquee.curY),
+                        width: Math.abs(marquee.curX - marquee.startX),
+                        height: Math.abs(marquee.curY - marquee.startY),
+                      }}
+                    />
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Right Property Inspector */}
+        {rightOpen && (
+          <aside className="w-[276px] shrink-0 h-full overflow-y-auto bg-[var(--surface-primary)] border-l border-[var(--border-primary)] hidden lg:block">
+            <InspectorPanel
+              page={activePage}
+              selectedElements={selectedElements}
+              designSystem={activeDS}
+              assets={assets}
+              onUpdatePage={updatePage}
+              onUpdateElements={(ids, updater) => updateElements(ids, updater, true)}
+              onAlign={handleAlign}
+              onDistribute={handleDistribute}
+              onGroup={handleGroup}
+              onUngroup={handleUngroup}
+              onDuplicateSelected={handleDuplicateSelected}
+              onDeleteSelected={handleDeleteSelected}
+              onLayerOrder={handleLayerOrder}
+              onInsertCoverPreset={insertPreset}
+            />
+          </aside>
+        )}
+      </div>
+
+      {/* Bottom Page Navigation Bar */}
+      <footer className="h-10 shrink-0 px-4 bg-[var(--surface-primary)] border-t border-[var(--border-primary)] flex items-center justify-between gap-4 text-[11px]">
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setLeftOpen((v) => !v)}
+            className="hidden md:inline text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+          >
+            {leftOpen ? 'Hide sidebar' : 'Show sidebar'}
+          </button>
+          <span className="hidden md:inline text-[var(--border-primary)]">|</span>
+          <button
+            type="button"
+            disabled={pageIndex <= 0}
+            onClick={() => setActivePageId(pages[pageIndex - 1].id)}
+            aria-label="Previous page"
+            className="p-1 rounded hover:bg-[var(--surface-primary-hover)] disabled:opacity-35 cursor-pointer"
+          >
+            <ArrowLeft size={13} />
+          </button>
+          <div className="flex items-center gap-1 overflow-x-auto max-w-[260px]">
+            {pages.map((pg, idx) => (
+              <button
+                key={pg.id}
+                type="button"
+                onClick={() => {
+                  setActivePageId(pg.id);
+                  setSelectedIds([]);
+                }}
+                className={`px-2 py-0.5 rounded font-mono-num cursor-pointer ${
+                  pg.id === activePage.id
+                    ? 'bg-[var(--surface-inverted)] text-[var(--text-inverted)]'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--surface-primary-hover)]'
+                }`}
+              >
+                {idx + 1}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={handleAddPage}
+              title="Add page"
+              aria-label="Add page"
+              className="p-1 rounded text-[var(--text-accent)] hover:bg-[var(--surface-accent-subtle)] cursor-pointer"
+            >
+              <Plus size={13} weight="bold" />
+            </button>
+          </div>
+          <button
+            type="button"
+            disabled={pageIndex >= pages.length - 1}
+            onClick={() => setActivePageId(pages[pageIndex + 1].id)}
+            aria-label="Next page"
+            className="p-1 rounded hover:bg-[var(--surface-primary-hover)] disabled:opacity-35 cursor-pointer"
+          >
+            <ArrowRight size={13} />
+          </button>
+        </div>
+
+        <div className="flex items-center gap-4 font-mono-num text-[var(--text-tertiary)] shrink-0">
+          <span className="hidden sm:inline">
+            {activePage.widthMm} × {activePage.heightMm} mm
+          </span>
+          <span className="hidden sm:inline">
+            X:{cursorPos.x} Y:{cursorPos.y}
+          </span>
+          <span>{activePageElements.length} layers</span>
+          <button
+            type="button"
+            onClick={() => setRightOpen((v) => !v)}
+            className="hidden lg:inline font-sans text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+          >
+            {rightOpen ? 'Hide inspector' : 'Inspector'}
+          </button>
+        </div>
+      </footer>
+
+      {/* Preview Studio Overlay */}
+      {showPreview && (
+        <PreviewStudio
+          publication={publication}
+          pages={pages}
+          elements={elements}
+          initialPageIndex={Math.max(0, pageIndex)}
+          onClose={() => setShowPreview(false)}
+          onOpenExport={() => {
+            setShowPreview(false);
+            setShowExport(true);
+          }}
+        />
+      )}
+
+      {/* Export Studio Modal */}
+      {showExport && (
+        <ExportModal
+          publication={publication}
+          pages={pages}
+          elements={elements}
+          activePageId={activePage.id}
+          onClose={() => setShowExport(false)}
+          onNotify={onNotify}
+        />
+      )}
+
+      {/* Keyboard Shortcuts Modal */}
+      {showShortcuts && (
+        <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-md bg-[var(--surface-secondary)] border border-[var(--border-primary)] rounded-xl p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="heading-6 text-[var(--text-primary)]">Keyboard shortcuts</h2>
+              <button
+                type="button"
+                onClick={() => setShowShortcuts(false)}
+                aria-label="Close shortcuts"
+                className="p-1 rounded hover:bg-[var(--surface-primary-hover)] cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-y-2 gap-x-4 caption-2">
+              {[
+                ['V', 'Select tool'],
+                ['H', 'Pan / hand tool'],
+                ['T / R / O / L / F', 'Insert element'],
+                ['Double click text', 'Inline edit copy'],
+                ['Shift + Click', 'Multi select layers'],
+                ['Arrow / Shift+Arrow', 'Nudge 1px / 10px'],
+                ['Ctrl / Cmd + G', 'Group selected'],
+                ['Ctrl / Cmd + Shift + G', 'Ungroup selected'],
+                ['Ctrl / Cmd + Z / Y', 'Undo / Redo'],
+                ['Ctrl / Cmd + D', 'Duplicate selected'],
+                ['Ctrl / Cmd + S', 'Save now'],
+                ['Delete', 'Remove selected'],
+              ].map(([key, label]) => (
+                <React.Fragment key={key}>
+                  <span className="font-mono-num caption-4 text-[var(--text-accent)]">{key}</span>
+                  <span className="text-[var(--text-secondary)]">{label}</span>
+                </React.Fragment>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
