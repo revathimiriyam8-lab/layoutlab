@@ -268,3 +268,92 @@ export function DesignSystemPage({
                     value={ts.color}
                     onChange={(e) => updateTypeStyle(ts.id, { color: e.target.value })}
                     className="w-full h-[38px] rounded-md border border-[var(--border-primary)] bg-transparent p-0.5 cursor-pointer"
+                  />
+                </label>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Default Grid Preset */}
+      <section className="space-y-4">
+        <h2 className="heading-6 text-[var(--text-primary)]">Default page grid preset</h2>
+        <div className="bg-[var(--surface-primary)] border border-[var(--border-primary)] rounded-xl p-5 grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <label className="block">
+            <span className="caption-5 text-[var(--text-tertiary)] block mb-1">Columns</span>
+            <input
+              type="number"
+              min={1}
+              max={16}
+              value={draft.defaultGrid.columns}
+              onChange={(e) =>
+                setDraft((p) =>
+                  p ? { ...p, defaultGrid: { ...p.defaultGrid, columns: Number(e.target.value) || 6 } } : p
+                )
+              }
+              className="input-editorial w-full font-mono-num"
+            />
+          </label>
+          <label className="block">
+            <span className="caption-5 text-[var(--text-tertiary)] block mb-1">Rows</span>
+            <input
+              type="number"
+              min={1}
+              max={16}
+              value={draft.defaultGrid.rows}
+              onChange={(e) =>
+                setDraft((p) =>
+                  p ? { ...p, defaultGrid: { ...p.defaultGrid, rows: Number(e.target.value) || 6 } } : p
+                )
+              }
+              className="input-editorial w-full font-mono-num"
+            />
+          </label>
+          <label className="block">
+            <span className="caption-5 text-[var(--text-tertiary)] block mb-1">Gutter X</span>
+            <input
+              type="number"
+              min={0}
+              max={80}
+              value={draft.defaultGrid.gutterX}
+              onChange={(e) =>
+                setDraft((p) =>
+                  p ? { ...p, defaultGrid: { ...p.defaultGrid, gutterX: Number(e.target.value) || 0 } } : p
+                )
+              }
+              className="input-editorial w-full font-mono-num"
+            />
+          </label>
+          <label className="block">
+            <span className="caption-5 text-[var(--text-tertiary)] block mb-1">Margin (all)</span>
+            <input
+              type="number"
+              min={0}
+              max={160}
+              value={draft.defaultGrid.marginTop}
+              onChange={(e) => {
+                const m = Number(e.target.value) || 0;
+                setDraft((p) =>
+                  p
+                    ? {
+                        ...p,
+                        defaultGrid: {
+                          ...p.defaultGrid,
+                          marginTop: m,
+                          marginRight: m,
+                          marginBottom: m,
+                          marginLeft: m,
+                        },
+                      }
+                    : p
+                );
+              }}
+              className="input-editorial w-full font-mono-num"
+            />
+          </label>
+        </div>
+      </section>
+    </div>
+  );
+}
