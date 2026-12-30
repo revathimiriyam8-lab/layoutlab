@@ -178,3 +178,93 @@ export function DesignSystemPage({
                   <button
                     type="button"
                     onClick={() =>
+                      setDraft((prev) =>
+                        prev ? { ...prev, swatches: prev.swatches.filter((s) => s.id !== sw.id) } : prev
+                      )
+                    }
+                    aria-label={`Remove ${sw.name}`}
+                    className="p-1.5 rounded text-[var(--text-muted)] hover:text-[var(--text-error)] hover:bg-[var(--surface-error-subtle)] cursor-pointer"
+                  >
+                    <Trash size={15} />
+                  </button>
+                )}
+              </div>
+              <input
+                type="text"
+                value={sw.role}
+                onChange={(e) => updateSwatch(sw.id, { role: e.target.value })}
+                placeholder="Token role"
+                className="input-editorial w-full py-1 px-2 caption-5"
+              />
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Typography Styles */}
+      <section className="space-y-4">
+        <h2 className="heading-6 text-[var(--text-primary)]">Typography styles</h2>
+        <div className="bg-[var(--surface-primary)] border border-[var(--border-primary)] rounded-xl divide-y divide-[var(--border-subtle)]">
+          {draft.typeStyles.map((ts) => (
+            <div key={ts.id} className="p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+              <div className="lg:col-span-5 space-y-2">
+                <span className="caption-3 text-[var(--text-accent)] block">{ts.name}</span>
+                <p
+                  className="text-[var(--text-primary)] truncate"
+                  style={{
+                    fontFamily: `'${ts.fontFamily}', Manrope, sans-serif`,
+                    fontSize: `${Math.min(ts.fontSize, 38)}px`,
+                    fontWeight: ts.fontWeight,
+                    lineHeight: ts.lineHeight,
+                    letterSpacing: `${ts.letterSpacing}em`,
+                  }}
+                >
+                  {ts.sample}
+                </p>
+              </div>
+              <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <label className="block">
+                  <span className="caption-5 text-[var(--text-tertiary)] block mb-1">Size px</span>
+                  <input
+                    type="number"
+                    min={7}
+                    max={140}
+                    value={ts.fontSize}
+                    onChange={(e) => updateTypeStyle(ts.id, { fontSize: Number(e.target.value) || 12 })}
+                    className="input-editorial w-full font-mono-num"
+                  />
+                </label>
+                <label className="block">
+                  <span className="caption-5 text-[var(--text-tertiary)] block mb-1">Weight</span>
+                  <select
+                    value={ts.fontWeight}
+                    onChange={(e) =>
+                      updateTypeStyle(ts.id, { fontWeight: Number(e.target.value) as 400 | 500 | 600 | 700 })
+                    }
+                    className="input-editorial w-full"
+                  >
+                    <option value={400}>Regular 400</option>
+                    <option value={500}>Medium 500</option>
+                    <option value={600}>Semibold 600</option>
+                    <option value={700}>Bold 700</option>
+                  </select>
+                </label>
+                <label className="block">
+                  <span className="caption-5 text-[var(--text-tertiary)] block mb-1">Line height</span>
+                  <input
+                    type="number"
+                    step={0.05}
+                    min={0.8}
+                    max={2.6}
+                    value={ts.lineHeight}
+                    onChange={(e) => updateTypeStyle(ts.id, { lineHeight: Number(e.target.value) || 1.4 })}
+                    className="input-editorial w-full font-mono-num"
+                  />
+                </label>
+                <label className="block">
+                  <span className="caption-5 text-[var(--text-tertiary)] block mb-1">Color</span>
+                  <input
+                    type="color"
+                    value={ts.color}
+                    onChange={(e) => updateTypeStyle(ts.id, { color: e.target.value })}
+                    className="w-full h-[38px] rounded-md border border-[var(--border-primary)] bg-transparent p-0.5 cursor-pointer"
