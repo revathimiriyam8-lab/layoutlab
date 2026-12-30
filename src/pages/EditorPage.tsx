@@ -225,3 +225,230 @@ export function EditorPage({
             draftKey(publication.id),
             JSON.stringify({
               savedAt: new Date().toISOString(),
+              title: publication.title,
+              pages: nextPages,
+              elements: nextElements,
+            })
+          );
+        } catch {
+          // Quota full fallback
+        }
+      }
+    },
+    [pushHistory, publication]
+  );
+
+  const saveNow = useCallback(async () => {
+    if (!publication) return;
+    setSaveState('saving');
+    try {
+      const res = await api.savePublication(publication.id, {
+        publication: {
+          title: publication.title,
+          subtitle: publication.subtitle,
+          category: publication.category,
+          issueNumber: publication.issueNumber,
+          status: publication.status,
+        },
+        pages,
+        elements,
+      });
+      setSaveState('saved');
+      setLastSavedAt(res.savedAt);
+      try {
+        localStorage.removeItem(draftKey(publication.id));
+      } catch {
+        // ignore
+      }
+    } catch {
+      setSaveState('error');
+    }
+  }, [publication, pages, elements]);
+
+  // Debounced autosave
+  useEffect(() => {
+    if (!publication || loading) return;
+    if (skipFirstAutosave.current) {
+      skipFirstAutosave.current = false;
+      return;
+    }
+    if (saveState !== 'dirty') return;
+    if (autosaveTimer.current) window.clearTimeout(autosaveTimer.current);
+    autosaveTimer.current = window.setTimeout(() => {
+      void saveNow();
+    }, Math.max(2000, preferences.autosaveSeconds * 1000));
+    return () => {
+      if (autosaveTimer.current) window.clearTimeout(autosaveTimer.current);
+    };
+  }, [pages, elements, publication?.title, saveState, loading, preferences.autosaveSeconds, saveNow, publication]);
+
+  const handleUndo = useCallback(() => {
+    if (historyIndex <= 0) return;
+    const prev = history[historyIndex - 1];
+    if (!prev) return;
+    setHistoryIndex((i) => i - 1);
+    setPages(prev.pages);
+    setElements(prev.elements);
+    setSaveState('dirty');
+  }, [history, historyIndex]);
+
+  const handleRedo = useCallback(() => {
+    if (historyIndex >= history.length - 1) return;
+    const next = history[historyIndex + 1];
+    if (!next) return;
+    setHistoryIndex((i) => i + 1);
+    setPages(next.pages);
+    setElements(next.elements);
+    setSaveState('dirty');
+  }, [history, historyIndex]);
+
+  const updatePage = useCallback(
+    (patch: Partial<EditorialPage>, gridPatch?: Partial<GridConfig>) => {
+      if (!activePage) return;
+      const nextPages = pages.map((pg) =>
+        pg.id === activePage.id
+          ? {
+              ...pg,
+              ...patch,
+              grid: gridPatch ? { ...pg.grid, ...gridPatch } : pg.grid,
+              updatedAt: new Date().toISOString(),
+            }
+          : pg
+      );
+      commitDoc(nextPages, elements, true);
+    },
+    [activePage, pages, elements, commitDoc]
+  );
+
+  const updateElements = useCallback(
+    (ids: string[], updater: (el: EditorialElement) => Partial<EditorialElement>, record = true) => {
+      const idSet = new Set(ids);
+      const now = new Date().toISOString();
+      const nextEls = elements.map((el) =>
+        idSet.has(el.id) ? { ...el, ...updater(el), updatedAt: now } : el
+      );
+      commitDoc(pages, nextEls, record);
+    },
+    [elements, pages, commitDoc]
+  );
+
+  const maxZ = activePageElements.reduce((m, e) => Math.max(m, e.zIndex), 0);
+
+  const insertElement = useCallback(
+    (partial: Omit<EditorialElement, 'id' | 'pageId' | 'publicationId' | 'zIndex' | 'createdAt' | 'updatedAt'>) => {
+      if (!activePage || !publication) return;
+      const ts = new Date().toISOString();
+      const newEl: EditorialElement = {
+        ...partial,
+        id: makeClientId('el'),
+        pageId: activePage.id,
+        publicationId: publication.id,
+        zIndex: maxZ + 1,
+        createdAt: ts,
+        updatedAt: ts,
+      };
+      commitDoc(pages, [...elements, newEl], true);
+      setSelectedIds([newEl.id]);
+      setTool('select');
+    },
+    [activePage, publication, maxZ, pages, elements, commitDoc]
+  );
+
+  const insertPreset = useCallback(
+    (preset: string) => {
+      if (!activePage) return;
+      const m = activePage.grid.marginLeft;
+      const contentW = Math.max(120, activePage.width - m - activePage.grid.marginRight);
+      const fallbackImg = assets[0]?.url || '/src/assets/images/editorial_architecture_cover_1798433191299.jpg';
+
+      switch (preset) {
+        case 'masthead':
+          insertElement({
+            type: 'heading',
+            name: 'Cover Masthead',
+            x: m,
+            y: 64,
+            width: contentW,
+            height: 88,
+            rotation: 0,
+            locked: false,
+            hidden: false,
+            groupId: null,
+            content: 'MONOGRAPH',
+            style: { fontFamily: 'Manrope', fontSize: 68, fontWeight: 700, lineHeight: 0.96, letterSpacing: -0.04, color: '#24231F' },
+          });
+          break;
+        case 'issue':
+          insertElement({
+            type: 'folio',
+            name: 'Issue Stamp',
+            x: m,
+            y: 30,
+            width: contentW,
+            height: 20,
+            rotation: 0,
+            locked: false,
+            hidden: false,
+            groupId: null,
+            content: `Issue ${publication?.issueNumber || '01'}   ·   Autumn 2026   ·   Print Edition`,
+            style: { fontFamily: 'Manrope', fontSize: 10, fontWeight: 500, letterSpacing: 0.04, color: '#524F49' },
+          });
+          break;
+        case 'headline':
+          insertElement({
+            type: 'heading',
+            name: 'Headline Block',
+            x: m,
+            y: 120,
+            width: contentW,
+            height: 84,
+            rotation: 0,
+            locked: false,
+            hidden: false,
+            groupId: null,
+            content: 'Spaces defined by measured daylight',
+            style: { fontFamily: 'Manrope', fontSize: 36, fontWeight: 600, lineHeight: 1.08, letterSpacing: -0.02, color: '#24231F' },
+          });
+          break;
+        case 'dropcap-body':
+          insertElement({
+            type: 'text',
+            name: 'Two Column Essay',
+            x: m,
+            y: 240,
+            width: contentW,
+            height: 200,
+            rotation: 0,
+            locked: false,
+            hidden: false,
+            groupId: null,
+            content: 'Typography establishes rhythm before a reader notices the words. Generous gutters and calm paper margins slow the eye so ideas settle clearly on the spread.\n\nWhen imagery and prose share a single proportional grid, even dense essays stay welcoming across long reading sessions.',
+            style: { fontFamily: 'Manrope', fontSize: 11, fontWeight: 400, lineHeight: 1.65, color: '#24231F', textColumns: 2, textColumnGap: 20, dropCap: true },
+          });
+          break;
+        case 'body':
+          insertElement({
+            type: 'text',
+            name: 'Body Paragraph',
+            x: m,
+            y: 220,
+            width: Math.min(320, contentW),
+            height: 110,
+            rotation: 0,
+            locked: false,
+            hidden: false,
+            groupId: null,
+            content: 'Double click this text frame to write your paragraph, then refine size, tracking, line height, and column flow from the Typography panel.',
+            style: { fontFamily: 'Manrope', fontSize: 12, fontWeight: 400, lineHeight: 1.6, color: '#24231F' },
+          });
+          break;
+        case 'quote':
+          insertElement({
+            type: 'quote',
+            name: 'Pull Quote',
+            x: m,
+            y: 320,
+            width: Math.min(340, contentW),
+            height: 140,
+            rotation: 0,
+            locked: false,
