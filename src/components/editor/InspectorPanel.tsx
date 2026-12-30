@@ -862,3 +862,111 @@ export function InspectorPanel({
             </label>
             <label className="block">
               <span className="caption-5 text-[var(--text-tertiary)] block mb-0.5">Mask shape</span>
+              <select
+                value={s.maskKind ?? 'none'}
+                onChange={(e) => patchStyle({ maskKind: e.target.value as MaskKind })}
+                className="input-editorial w-full py-1"
+              >
+                <option value="none">Rectangle</option>
+                <option value="rounded">Rounded</option>
+                <option value="circle">Circle / Oval</option>
+                <option value="arch">Arch top</option>
+                <option value="diamond">Diamond</option>
+              </select>
+            </label>
+          </div>
+
+          <label className="block">
+            <span className="caption-5 text-[var(--text-tertiary)] block mb-0.5">
+              Crop zoom {Math.round((s.cropZoom ?? 1) * 100)}%
+            </span>
+            <input
+              type="range"
+              min={1}
+              max={2.6}
+              step={0.05}
+              value={s.cropZoom ?? 1}
+              onChange={(e) => patchStyle({ cropZoom: Number(e.target.value) })}
+              className="w-full accent-[#D6533D]"
+            />
+          </label>
+
+          <div className="grid grid-cols-2 gap-2">
+            <label className="block">
+              <span className="caption-5 text-[var(--text-tertiary)] block mb-0.5">Pan X ({s.cropX ?? 50}%)</span>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={s.cropX ?? 50}
+                onChange={(e) => patchStyle({ cropX: Number(e.target.value) })}
+                className="w-full accent-[#D6533D]"
+              />
+            </label>
+            <label className="block">
+              <span className="caption-5 text-[var(--text-tertiary)] block mb-0.5">Pan Y ({s.cropY ?? 50}%)</span>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={s.cropY ?? 50}
+                onChange={(e) => patchStyle({ cropY: Number(e.target.value) })}
+                className="w-full accent-[#D6533D]"
+              />
+            </label>
+          </div>
+
+          <label className="block">
+            <span className="caption-5 text-[var(--text-tertiary)] block mb-0.5">
+              Grayscale {s.grayscale ?? 0}%
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={s.grayscale ?? 0}
+              onChange={(e) => patchStyle({ grayscale: Number(e.target.value) })}
+              className="w-full accent-[#D6533D]"
+            />
+          </label>
+
+          <div className="grid grid-cols-2 gap-2">
+            <label className="block">
+              <span className="caption-5 text-[var(--text-tertiary)] block mb-0.5">Contrast {s.contrast ?? 100}%</span>
+              <input
+                type="range"
+                min={60}
+                max={160}
+                value={s.contrast ?? 100}
+                onChange={(e) => patchStyle({ contrast: Number(e.target.value) })}
+                className="w-full accent-[#D6533D]"
+              />
+            </label>
+            <label className="block">
+              <span className="caption-5 text-[var(--text-tertiary)] block mb-0.5">Bright {s.brightness ?? 100}%</span>
+              <input
+                type="range"
+                min={60}
+                max={140}
+                value={s.brightness ?? 100}
+                onChange={(e) => patchStyle({ brightness: Number(e.target.value) })}
+                className="w-full accent-[#D6533D]"
+              />
+            </label>
+          </div>
+        </div>
+      )}
+
+      {/* Shape / Frame / Line */}
+      {(isShape || isLine) && (
+        <div className="space-y-3 pt-3 border-t border-[var(--border-subtle)]">
+          <h4 className="caption-3 text-[var(--text-accent)]">
+            {isLine ? 'Rule styling' : 'Shape and border'}
+          </h4>
+
+          {isShape && (
+            <label className="block">
+              <span className="caption-5 text-[var(--text-tertiary)] block mb-0.5">Geometry</span>
+              <select
+                value={s.shapeKind ?? 'rect'}
+                onChange={(e) => patchStyle({ shapeKind: e.target.value as ShapeKind })}
