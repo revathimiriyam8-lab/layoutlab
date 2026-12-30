@@ -276,3 +276,95 @@ export default function App() {
   // Public Info Pages
   if (path === '/privacy') {
     return <InfoPage type="privacy" onBackHome={() => navigate('/')} />;
+  }
+  if (path === '/terms') {
+    return <InfoPage type="terms" onBackHome={() => navigate('/')} />;
+  }
+
+  // Landing Page
+  if (path === '/') {
+    return (
+      <>
+        <LandingPage
+          templates={templates}
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
+          isAuthenticated={Boolean(user)}
+          onOpenStudio={() => navigate(user ? '/dashboard' : '/login')}
+          onOpenLogin={() => navigate('/login')}
+          onOpenRegister={() => navigate('/register')}
+          onNavigate={navigate}
+        />
+        <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
+      </>
+    );
+  }
+
+  // Auth Routes
+  if (path === '/login' || path === '/register') {
+    return (
+      <>
+        <AuthPage
+          mode={path === '/register' ? 'register' : 'login'}
+          onSwitchMode={(next) => navigate(next === 'register' ? '/register' : '/login', true)}
+          onSuccess={handleAuthSuccess}
+          onBackHome={() => navigate('/')}
+        />
+        <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
+      </>
+    );
+  }
+
+  // Protected routes check
+  const isProtected =
+    path === '/dashboard' ||
+    path === '/projects' ||
+    path === '/templates' ||
+    path === '/design-system' ||
+    path === '/settings' ||
+    path.startsWith('/editor/');
+
+  if (isProtected && !user) {
+    return (
+      <>
+        <AuthPage
+          mode="login"
+          onSwitchMode={(next) => navigate(next === 'register' ? '/register' : '/login', true)}
+          onSuccess={handleAuthSuccess}
+          onBackHome={() => navigate('/')}
+        />
+        <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
+      </>
+    );
+  }
+
+  // Editorial Canvas Editor Route
+  if (path.startsWith('/editor/') && user) {
+    const pubId = decodeURIComponent(path.replace('/editor/', '').split('/')[0]);
+    return (
+      <>
+        <EditorPage
+          publicationId={pubId}
+          templates={templates}
+          designSystems={designSystems}
+          preferences={{ ...preferences, theme }}
+          onToggleTheme={handleToggleTheme}
+          onBackDashboard={() => {
+            void refreshWorkspace();
+            navigate('/dashboard');
+          }}
+          onNotify={notify}
+        />
+        <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
+      </>
+    );
+  }
+
+  // Workspace Shell Views
+  if (
+    user &&
+    (path === '/dashboard' ||
+      path === '/projects' ||
+      path === '/templates' ||
+      path === '/design-system' ||
+      path === '/settings')
