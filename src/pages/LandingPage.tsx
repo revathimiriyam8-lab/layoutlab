@@ -747,3 +747,109 @@ export function LandingPage({
             faqReveal.visible ? 'is-visible' : ''
           }`}
         >
+          <div className="max-w-[900px] mx-auto">
+            <div className="mb-12">
+              <p className="caption-3 text-[var(--text-accent)] mb-3">Frequently asked questions</p>
+              <h2 className="heading-3 text-[var(--text-primary)]">
+                Details about editing, storage, and exports
+              </h2>
+            </div>
+
+            <div className="border-t border-[var(--border-primary)]">
+              {FAQ_ITEMS.map((item, idx) => {
+                const isOpen = openFaq === idx;
+                return (
+                  <div key={item.q} className="border-b border-[var(--border-primary)]">
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaq(isOpen ? null : idx)}
+                      aria-expanded={isOpen}
+                      className="w-full py-5 flex items-center justify-between gap-4 text-left cursor-pointer"
+                    >
+                      <span className="title-2 text-[var(--text-primary)]">{item.q}</span>
+                      <CaretDown
+                        size={18}
+                        className={`shrink-0 text-[var(--text-secondary)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                          isOpen ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                    {isOpen && (
+                      <div className="pb-6 pr-8">
+                        <p className="body-3 text-[var(--text-secondary)]">{item.a}</p>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* Final CTA */}
+        <section className="py-24 px-6 md:px-12 border-t border-[var(--border-subtle)] bg-[var(--surface-primary)]">
+          <div className="max-w-[760px] mx-auto text-center space-y-6">
+            <h2 className="heading-2 text-[var(--text-primary)]">
+              Start your next publication on a quiet grid
+            </h2>
+            <p className="body-3 text-[var(--text-secondary)] max-w-[540px] mx-auto">
+              Create a free local workspace or step straight into a guest studio with starter magazine and newspaper layouts ready to edit.
+            </p>
+            <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={onOpenStudio}
+                className="btn-editorial-primary button-md inline-flex items-center gap-2 cursor-pointer"
+              >
+                Open studio
+                <ArrowRight size={16} weight="bold" />
+              </button>
+              {!isAuthenticated && (
+                <button
+                  type="button"
+                  onClick={onOpenLogin}
+                  className="btn-editorial-secondary button-md cursor-pointer"
+                >
+                  Sign in
+                </button>
+              )}
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* Footer */}
+      <footer className="border-t border-[var(--border-primary)] py-12 px-6 md:px-12 bg-[var(--surface-canvas)]">
+        <div className="max-w-[1200px] mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 title-3 font-semibold text-[var(--text-primary)]">
+              <LayoutLabMark size={20} />
+              LayoutLab
+            </div>
+            <p className="caption-2 text-[var(--text-tertiary)]">
+              Design Stories. Shape Perspectives.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-6 caption-1 text-[var(--text-secondary)]">
+            <button type="button" onClick={() => onNavigate('/login')} className="hover:text-[var(--text-primary)] cursor-pointer">
+              Sign in
+            </button>
+            <button type="button" onClick={() => onNavigate('/register')} className="hover:text-[var(--text-primary)] cursor-pointer">
+              Register
+            </button>
+            <button type="button" onClick={() => onNavigate('/privacy')} className="hover:text-[var(--text-primary)] cursor-pointer">
+              Privacy policy
+            </button>
+            <button type="button" onClick={() => onNavigate('/terms')} className="hover:text-[var(--text-primary)] cursor-pointer">
+              Terms of use
+            </button>
+          </div>
+        </div>
+        <div className="max-w-[1200px] mx-auto mt-8 pt-6 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-4 caption-5 text-[var(--text-muted)]">
+          <span>LayoutLab Editorial Studio</span>
+          <span>Local JSON publishing workspace</span>
+        </div>
+      </footer>
+    </div>
+  );
+}
