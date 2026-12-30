@@ -533,3 +533,110 @@ export function LandingPage({
                     className={`${b.span} bg-[var(--surface-primary)] border border-[var(--border-primary)] rounded-xl p-6 md:p-8 flex flex-col justify-between gap-6`}
                   >
                     <div className="flex items-center justify-between">
+                      <span className="font-mono-num caption-4 text-[var(--text-tertiary)]">{b.index}</span>
+                      <Icon size={22} className="text-[var(--text-primary)]" weight="regular" />
+                    </div>
+                    <div>
+                      <h3 className="heading-6 text-[var(--text-primary)] mb-2">{b.title}</h3>
+                      <p className="body-6 text-[var(--text-secondary)] max-w-[540px]">{b.detail}</p>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* Mandatory B11 Word-by-Word Tagline Reveal */}
+        <TaglineRevealSection />
+
+        {/* Editorial Visual Showcase */}
+        <section
+          ref={showcaseReveal.ref}
+          className={`py-20 md:py-24 px-6 md:px-12 border-t border-[var(--border-subtle)] reveal-section ${
+            showcaseReveal.visible ? 'is-visible' : ''
+          }`}
+        >
+          <div className="max-w-[1200px] mx-auto space-y-20">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+              <div className="lg:col-span-5 space-y-4">
+                <p className="caption-3 text-[var(--text-accent)]">Layers and document control</p>
+                <h2 className="heading-4 text-[var(--text-primary)]">
+                  Organize every spread like a print mechanical
+                </h2>
+                <p className="body-3 text-[var(--text-secondary)]">
+                  Group elements, lock background rules, toggle visibility while proofreading, and reorder stacking depth from the Layers panel. Undo and redo snapshots record every edit, while autosave writes safely to disk with automatic backup recovery.
+                </p>
+                <div className="pt-2 grid grid-cols-2 gap-4">
+                  <div className="border border-[var(--border-primary)] rounded-lg p-4 bg-[var(--surface-primary)]">
+                    <div className="flex items-center gap-2 title-4 text-[var(--text-primary)] mb-1">
+                      <Stack size={16} />
+                      Layer groups
+                    </div>
+                    <p className="caption-5 text-[var(--text-tertiary)]">Multi select, lock, hide, and rename elements cleanly.</p>
+                  </div>
+                  <div className="border border-[var(--border-primary)] rounded-lg p-4 bg-[var(--surface-primary)]">
+                    <div className="flex items-center gap-2 title-4 text-[var(--text-primary)] mb-1">
+                      <Columns size={16} />
+                      Page manager
+                    </div>
+                    <p className="caption-5 text-[var(--text-tertiary)]">Create, duplicate, reorder, and preview facing spreads.</p>
+                  </div>
+                </div>
+              </div>
+              <div className="lg:col-span-7">
+                <div className="rounded-xl overflow-hidden border border-[var(--border-primary)] bg-[var(--surface-primary)] aspect-[4/3]">
+                  <img
+                    src={HERO_IMG_STUDIO}
+                    alt="Overhead flat lay of editorial magazine spreads with steel ruler and swatch book"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+              <div className="lg:col-span-7 order-2 lg:order-1">
+                <div className="rounded-xl overflow-hidden border border-[var(--border-primary)] bg-[var(--surface-primary)] aspect-[16/9]">
+                  <img
+                    src={HERO_IMG_READING}
+                    alt="Modern museum reading hall with oak tables and natural daylight"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              </div>
+              <div className="lg:col-span-5 order-1 lg:order-2 space-y-4">
+                <p className="caption-3 text-[var(--text-accent)]">Print inspired clarity</p>
+                <h2 className="heading-4 text-[var(--text-primary)]">
+                  Paper light mode and darkroom desk view
+                </h2>
+                <p className="body-3 text-[var(--text-secondary)]">
+                  Switch between warm Paper tones tuned for daytime proofreading and a low glare dark desk when reviewing photography and exhibition posters late in the studio.
+                </p>
+                <button
+                  type="button"
+                  onClick={onToggleTheme}
+                  className="btn-editorial-secondary button-sm inline-flex items-center gap-2 cursor-pointer"
+                >
+                  {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
+                  {theme === 'light' ? 'Switch to darkroom view' : 'Switch to paper view'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Template Gallery Preview */}
+        <section
+          id="templates"
+          className="py-20 md:py-24 px-6 md:px-12 border-t border-[var(--border-subtle)] bg-[var(--surface-primary)]"
+        >
+          <div className="max-w-[1200px] mx-auto">
+            <div className="flex flex-wrap items-end justify-between gap-6 mb-12">
+              <div className="max-w-[620px]">
+                <p className="caption-3 text-[var(--text-accent)] mb-3">Starting templates</p>
+                <h2 className="heading-3 text-[var(--text-primary)]">
+                  Open ready multi page structures and customize every frame
+                </h2>
