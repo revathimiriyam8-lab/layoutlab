@@ -906,3 +906,229 @@ export function EditorPage({
       });
 
       activePageElements.forEach((el) => {
+        if (excludeIds.has(el.id) || el.hidden) return;
+        xs.push(el.x, el.x + el.width / 2, el.x + el.width);
+        ys.push(el.y, el.y + el.height / 2, el.y + el.height);
+      });
+
+      return { xs, ys };
+    },
+    [activePage, activePageElements]
+  );
+
+  // Pointer Move / Up handlers for drag, resize, rotate, pan, marquee
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      const st = dragStateRef.current;
+      if (!st) return;
+
+      const dx = (e.clientX - st.startClientX) / zoom;
+      const dy = (e.clientY - st.startClientY) / zoom;
+
+      if (st.kind === 'pan' && st.originPan) {
+        setPan({
+          x: st.originPan.x + (e.clientX - st.startClientX),
+          y: st.originPan.y + (e.clientY - st.startClientY),
+        });
+        return;
+      }
+
+      if (st.kind === 'marquee' && st.marqueeStart && pageNodeRef.current) {
+        const rect = pageNodeRef.current.getBoundingClientRect();
+        setMarquee({
+          startX: st.marqueeStart.x,
+          startY: st.marqueeStart.y,
+          curX: (e.clientX - rect.left) / zoom,
+          curY: (e.clientY - rect.top) / zoom,
+        });
+        return;
+      }
+
+      if (st.kind === 'move' && st.initialEls) {
+        const movingIds = Object.keys(st.initialEls);
+        const exclude = new Set(movingIds);
+        const guides: SnapGuide[] = [];
+        let snapDx = dx;
+        let snapDy = dy;
+
+        if (e.shiftKey) {
+          if (Math.abs(dx) > Math.abs(dy)) snapDy = 0;
+          else snapDx = 0;
+        }
+
+        if (snapEnabled && movingIds.length > 0) {
+          const threshold = preferences.snapThreshold || 6;
+          const targets = getSnapTargets(exclude);
+          const lead = st.initialEls[movingIds[0]];
+          if (lead) {
+            const tryX = [
+              { offset: 0, val: lead.x + dx },
+              { offset: lead.width / 2, val: lead.x + dx + lead.width / 2 },
+              { offset: lead.width, val: lead.x + dx + lead.width },
+            ];
+            for (const c of tryX) {
+              const hit = targets.xs.find((t) => Math.abs(t - c.val) <= threshold);
+              if (hit !== undefined) {
+                snapDx = hit - c.offset - lead.x;
+                guides.push({ orientation: 'vertical', position: hit });
+                break;
+              }
+            }
+            const tryY = [
+              { offset: 0, val: lead.y + dy },
+              { offset: lead.height / 2, val: lead.y + dy + lead.height / 2 },
+              { offset: lead.height, val: lead.y + dy + lead.height },
+            ];
+            for (const c of tryY) {
+              const hit = targets.ys.find((t) => Math.abs(t - c.val) <= threshold);
+              if (hit !== undefined) {
+                snapDy = hit - c.offset - lead.y;
+                guides.push({ orientation: 'horizontal', position: hit });
+                break;
+              }
+            }
+          }
+        }
+
+        setSnapGuides(guides);
+        setElements((prev) =>
+          prev.map((el) => {
+            const init = st.initialEls?.[el.id];
+            if (!init) return el;
+            return { ...el, x: init.x + snapDx, y: init.y + snapDy };
+          })
+        );
+        return;
+      }
+
+      if (st.kind === 'resize' && st.initialEls && st.handle) {
+        const ids = Object.keys(st.initialEls);
+        const h = st.handle;
+        setElements((prev) =>
+          prev.map((el) => {
+            if (!ids.includes(el.id)) return el;
+            const init = st.initialEls![el.id];
+            let { x, y, width, height } = init;
+            if (h.includes('e')) width = Math.max(12, init.width + dx);
+            if (h.includes('s')) height = Math.max(4, init.height + dy);
+            if (h.includes('w')) {
+              const nw = Math.max(12, init.width - dx);
+              x = init.x + (init.width - nw);
+              width = nw;
+            }
+            if (h.includes('n')) {
+              const nh = Math.max(4, init.height - dy);
+              y = init.y + (init.height - nh);
+              height = nh;
+            }
+            return { ...el, x, y, width, height };
+          })
+        );
+        return;
+      }
+
+      if (st.kind === 'rotate' && st.initialEls && st.centerX !== undefined && st.centerY !== undefined) {
+        const angle = (Math.atan2(e.clientY - st.centerY, e.clientX - st.centerX) * 180) / Math.PI + 90;
+        const snapped = e.shiftKey ? Math.round(angle / 15) * 15 : Math.round(angle);
+        const ids = Object.keys(st.initialEls);
+        setElements((prev) => prev.map((el) => (ids.includes(el.id) ? { ...el, rotation: snapped } : el)));
+      }
+    };
+
+    const onUp = () => {
+      const st = dragStateRef.current;
+      if (!st) return;
+      dragStateRef.current = null;
+      setSnapGuides([]);
+
+      if (st.kind === 'marquee' && marquee) {
+        const minX = Math.min(marquee.startX, marquee.curX);
+        const maxX = Math.max(marquee.startX, marquee.curX);
+        const minY = Math.min(marquee.startY, marquee.curY);
+        const maxY = Math.max(marquee.startY, marquee.curY);
+        if (maxX - minX > 4 || maxY - minY > 4) {
+          const hit = activePageElements
+            .filter(
+              (el) =>
+                !el.hidden &&
+                el.x + el.width >= minX &&
+                el.x <= maxX &&
+                el.y + el.height >= minY &&
+                el.y <= maxY
+            )
+            .map((el) => el.id);
+          setSelectedIds(hit);
+        }
+        setMarquee(null);
+        return;
+      }
+
+      if (st.kind === 'move' || st.kind === 'resize' || st.kind === 'rotate') {
+        setElements((latest) => {
+          pushHistory(pages, latest);
+          setSaveState('dirty');
+          return latest;
+        });
+      }
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+  }, [zoom, snapEnabled, preferences.snapThreshold, getSnapTargets, marquee, activePageElements, pages, pushHistory]);
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const inInput =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+
+      if (editingId && e.key === 'Escape') {
+        setEditingId(null);
+        return;
+      }
+      if (inInput || editingId) return;
+
+      const mod = e.metaKey || e.ctrlKey;
+
+      if (mod && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        void saveNow();
+        return;
+      }
+      if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        handleUndo();
+        return;
+      }
+      if ((mod && e.key.toLowerCase() === 'z' && e.shiftKey) || (mod && e.key.toLowerCase() === 'y')) {
+        e.preventDefault();
+        handleRedo();
+        return;
+      }
+      if (mod && e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        handleDuplicateSelected();
+        return;
+      }
+      if (mod && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        setSelectedIds(activePageElements.filter((el) => !el.hidden && !el.locked).map((el) => el.id));
+        return;
+      }
+      if (mod && e.key.toLowerCase() === 'c') {
+        if (selectedElements.length > 0) setClipboard(selectedElements);
+        return;
+      }
+      if (mod && e.key.toLowerCase() === 'v') {
+        if (clipboard.length > 0 && activePage && publication) {
+          const ts = new Date().toISOString();
+          let z = maxZ + 1;
