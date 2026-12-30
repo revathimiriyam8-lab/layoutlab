@@ -208,3 +208,108 @@ export function ExportModal({
               <p className="caption-5 text-[var(--text-tertiary)]">
                 Each page is placed in exact document order using its configured millimetre dimensions ({activePage?.widthMm} × {activePage?.heightMm} mm). PDF pages are rasterized at 2x resolution for layout fidelity; use SVG or JSON when you need editable text layers.
               </p>
+            </div>
+          )}
+
+          {format === 'PNG' && (
+            <div className="space-y-3 rounded-lg bg-[var(--surface-primary)] border border-[var(--border-subtle)] p-4">
+              <div className="flex items-center justify-between gap-4">
+                <span className="title-5 text-[var(--text-primary)]">Resolution scale</span>
+                <div className="flex items-center gap-2">
+                  {([1, 2, 3] as const).map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      onClick={() => setPixelRatio(r)}
+                      className={`button-xsm px-2.5 py-1 rounded border font-mono-num cursor-pointer ${
+                        pixelRatio === r
+                          ? 'bg-[var(--surface-inverted)] text-[var(--text-inverted)] border-[var(--surface-inverted)]'
+                          : 'bg-[var(--surface-secondary)] text-[var(--text-secondary)] border-[var(--border-primary)]'
+                      }`}
+                    >
+                      {r}x
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <p className="caption-5 text-[var(--text-tertiary)]">
+                Exports &quot;{activePage?.name}&quot; at {activePage ? activePage.width * pixelRatio : 0} × {activePage ? activePage.height * pixelRatio : 0} pixels.
+              </p>
+            </div>
+          )}
+
+          {format === 'SVG' && (
+            <div className="rounded-lg bg-[var(--surface-primary)] border border-[var(--border-subtle)] p-4">
+              <p className="caption-5 text-[var(--text-secondary)]">
+                Exports &quot;{activePage?.name}&quot; as native vector SVG preserving live editable text nodes, vector rectangles, ellipses, hairline rules, and clipped image masks. Note that CSS multi column flow converts to wrapped text spans.
+              </p>
+            </div>
+          )}
+
+          {format === 'JSON' && (
+            <div className="rounded-lg bg-[var(--surface-primary)] border border-[var(--border-subtle)] p-4">
+              <p className="caption-5 text-[var(--text-secondary)]">
+                Exports the complete structured document model ({pages.length} pages, {elements.length} elements, grid configs, guides, and typography styles) so it can be re imported into any LayoutLab workspace.
+              </p>
+            </div>
+          )}
+
+          {progress && (
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between caption-5 text-[var(--text-secondary)]">
+                <span>Rendering page {progress.current} of {progress.total}</span>
+                <span className="font-mono-num">{Math.round((progress.current / progress.total) * 100)}%</span>
+              </div>
+              <div className="w-full h-1.5 bg-[var(--surface-tertiary)] rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-[#D6533D] transition-all duration-200"
+                  style={{ width: `${(progress.current / progress.total) * 100}%` }}
+                />
+              </div>
+            </div>
+          )}
+
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <button type="button" onClick={onClose} className="btn-editorial-secondary button-sm cursor-pointer">
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={exporting}
+              onClick={handleExport}
+              className="btn-editorial-primary button-sm inline-flex items-center gap-2 cursor-pointer"
+            >
+              <DownloadSimple size={16} weight="bold" />
+              {exporting ? 'Exporting...' : `Download ${format}`}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Offscreen Print-Clean DOM Stage for Crisp PDF/PNG Captures */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: 'fixed',
+          left: '-12000px',
+          top: 0,
+          pointerEvents: 'none',
+          opacity: 1,
+        }}
+      >
+        {pages.map((pg) => (
+          <PageSurface
+            key={pg.id}
+            ref={(el) => {
+              if (el) pageRefs.current.set(pg.id, el);
+              else pageRefs.current.delete(pg.id);
+            }}
+            page={pg}
+            elements={elements.filter((e) => e.pageId === pg.id)}
+            scale={1}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
