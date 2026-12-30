@@ -185,3 +185,96 @@ export function LeftSidebar({
                           className="p-1 rounded hover:bg-[var(--surface-primary-hover)] disabled:opacity-30 cursor-pointer"
                         >
                           <ArrowUp size={12} />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === pages.length - 1}
+                          onClick={() => onMovePage(pg.id, 1)}
+                          aria-label="Move page down"
+                          className="p-1 rounded hover:bg-[var(--surface-primary-hover)] disabled:opacity-30 cursor-pointer"
+                        >
+                          <ArrowDown size={12} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onDuplicatePage(pg.id)}
+                          aria-label="Duplicate page"
+                          className="p-1 rounded hover:bg-[var(--surface-primary-hover)] cursor-pointer"
+                        >
+                          <Copy size={12} />
+                        </button>
+                        {pages.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => onDeletePage(pg.id)}
+                            aria-label="Delete page"
+                            className="p-1 rounded hover:bg-[var(--surface-error-subtle)] text-[var(--text-error)] cursor-pointer"
+                          >
+                            <Trash size={12} />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+
+        {tab === 'layers' && (
+          <div className="space-y-1.5">
+            <p className="caption-5 text-[var(--text-tertiary)] px-1 pb-1">
+              Top layer renders in front. Hold Shift to select multiple layers.
+            </p>
+            {activePageElements.length === 0 ? (
+              <div className="p-4 text-center rounded-lg border border-dashed border-[var(--border-primary)] caption-5 text-[var(--text-muted)]">
+                This page has no elements yet.
+              </div>
+            ) : (
+              activePageElements.map((el) => {
+                const selected = selectedIds.includes(el.id);
+                return (
+                  <div
+                    key={el.id}
+                    className={`rounded-md border px-2 py-1.5 flex items-center gap-1.5 transition-colors ${
+                      selected
+                        ? 'border-[var(--border-accent)] bg-[var(--surface-accent-subtle)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--surface-secondary)] hover:border-[var(--border-primary)]'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={(e) => onSelectLayer(el.id, e.shiftKey)}
+                      className="flex-1 text-left min-w-0 cursor-pointer"
+                    >
+                      <p className={`caption-4 truncate ${el.hidden ? 'opacity-45 line-through' : 'text-[var(--text-primary)]'}`}>
+                        {el.name}
+                      </p>
+                      <p className="text-[10px] text-[var(--text-muted)] capitalize">
+                        {el.type}
+                        {el.groupId ? ' · Grouped' : ''}
+                      </p>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onReorderLayer(el.id, 'up')}
+                      title="Bring forward"
+                      className="p-1 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] cursor-pointer"
+                    >
+                      <ArrowUp size={12} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onReorderLayer(el.id, 'down')}
+                      title="Send backward"
+                      className="p-1 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] cursor-pointer"
+                    >
+                      <ArrowDown size={12} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onToggleLock(el.id)}
+                      title={el.locked ? 'Unlock' : 'Lock'}
+                      className={`p-1 cursor-pointer ${el.locked ? 'text-[var(--text-accent)]' : 'text-[var(--text-tertiary)]'}`}
+                    >
