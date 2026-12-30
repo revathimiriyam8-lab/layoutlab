@@ -92,3 +92,97 @@ export function AuthPage({
         <div className="relative z-10 my-10">
           <div className="aspect-[4/3] rounded-lg overflow-hidden border border-[#393732] mb-8">
             <img
+              src="/src/assets/images/editorial_print_studio_1798433194510.jpg"
+              alt="Print studio desk with magazine spreads and ruler"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover"
+            />
+          </div>
+          <h2 className="heading-3 text-[#F2EFE8] mb-3 max-w-[460px]">
+            Design stories with print clarity
+          </h2>
+          <p className="body-3 text-[#C3BCB0] max-w-[440px]">
+            Compose magazine spreads, broadsheets, exhibition posters, and reports with live Swiss grids and local JSON storage.
+          </p>
+        </div>
+
+        <div className="relative z-10 flex items-center gap-4 caption-5 text-[#AAA69D]">
+          <span>Paper #E9E4DA</span>
+          <span>·</span>
+          <span>Ink #24231F</span>
+          <span>·</span>
+          <span>Vermilion #D6533D</span>
+        </div>
+      </div>
+
+      {/* Form Panel */}
+      <div className="lg:col-span-6 flex flex-col justify-center items-center px-6 py-12 md:px-12">
+        <div className="w-full max-w-[420px]">
+          <button
+            type="button"
+            onClick={onBackHome}
+            className="inline-flex items-center gap-2 caption-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)] mb-8 cursor-pointer"
+          >
+            <ArrowLeft size={16} />
+            Back to home
+          </button>
+
+          <h1 className="heading-4 text-[var(--text-primary)] mb-2">
+            {mode === 'register' ? 'Create your studio account' : 'Sign in to LayoutLab'}
+          </h1>
+          <p className="body-6 text-[var(--text-secondary)] mb-8">
+            {mode === 'register'
+              ? 'Your starter magazine and newspaper layouts are prepared automatically.'
+              : 'Continue editing your saved publications and design systems.'}
+          </p>
+
+          {error && (
+            <div
+              role="alert"
+              className="mb-6 rounded-lg border border-[var(--border-error)] bg-[var(--surface-error-subtle)] text-[var(--text-error)] px-4 py-3 body-6"
+            >
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
+            {mode === 'register' && (
+              <>
+                <div>
+                  <label htmlFor="auth-name" className="block title-5 text-[var(--text-primary)] mb-1.5">
+                    Full name
+                  </label>
+                  <input
+                    id="auth-name"
+                    type="text"
+                    autoComplete="name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    aria-invalid={Boolean(fieldErrors.name)}
+                    placeholder="Clara Lindqvist"
+                    className="input-editorial w-full"
+                  />
+                  {fieldErrors.name && (
+                    <p className="caption-5 text-[var(--text-error)] mt-1">{fieldErrors.name}</p>
+                  )}
+                </div>
+                <div>
+                  <label htmlFor="auth-studio" className="block title-5 text-[var(--text-primary)] mb-1.5">
+                    Studio or publication name
+                  </label>
+                  <input
+                    id="auth-studio"
+                    type="text"
+                    value={studioName}
+                    onChange={(e) => setStudioName(e.target.value)}
+                    placeholder="North Press Studio"
+                    className="input-editorial w-full"
+                  />
+                </div>
+              </>
+            )}
+
+            <div>
+              <label htmlFor="auth-email" className="block title-5 text-[var(--text-primary)] mb-1.5">
+                Email address
+              </label>
