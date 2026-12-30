@@ -103,3 +103,108 @@ export function ExportModal({
         await api.logExport('PDF', publication.title, publication.id).catch(() => undefined);
         onNotify('success', `Exported PDF (${targetPages.length} ${targetPages.length === 1 ? 'page' : 'pages'}).`);
         onClose();
+      }
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Export failed. Please try again.');
+    } finally {
+      setExporting(false);
+      setProgress(null);
+    }
+  };
+
+  const options: { id: 'PDF' | 'PNG' | 'SVG' | 'JSON'; label: string; desc: string; icon: typeof FilePdf }[] = [
+    { id: 'PDF', label: 'PDF Document', desc: 'Ordered pages with exact mm dimensions', icon: FilePdf },
+    { id: 'PNG', label: 'PNG Image', desc: 'High DPI export of the current page', icon: FileImage },
+    { id: 'SVG', label: 'Vector SVG', desc: 'Editable text, shapes, lines, and masks', icon: FileCode },
+    { id: 'JSON', label: 'Editable JSON', desc: 'Full LayoutLab project bundle backup', icon: FileText },
+  ];
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+      <div className="w-full max-w-xl bg-[var(--surface-secondary)] border border-[var(--border-primary)] rounded-xl overflow-hidden">
+        <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between">
+          <div>
+            <h2 className="heading-6 text-[var(--text-primary)]">Export studio</h2>
+            <p className="caption-5 text-[var(--text-tertiary)]">
+              {publication.title} · {pages.length} {pages.length === 1 ? 'page' : 'pages'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close export studio"
+            className="w-8 h-8 rounded-md flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--surface-primary-hover)] cursor-pointer"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="p-6 space-y-5">
+          {/* Format Picker */}
+          <div className="grid grid-cols-2 gap-3">
+            {options.map((opt) => {
+              const Icon = opt.icon;
+              const active = format === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setFormat(opt.id)}
+                  className={`text-left p-3.5 rounded-lg border transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[var(--surface-accent-subtle)] border-[var(--border-accent)]'
+                      : 'bg-[var(--surface-primary)] border-[var(--border-primary)] hover:border-[var(--text-tertiary)]'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 title-4 text-[var(--text-primary)] mb-1">
+                    <Icon size={18} className={active ? 'text-[var(--text-accent)]' : ''} />
+                    {opt.label}
+                  </div>
+                  <p className="caption-5 text-[var(--text-tertiary)]">{opt.desc}</p>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Format Options */}
+          {format === 'PDF' && (
+            <div className="space-y-3 rounded-lg bg-[var(--surface-primary)] border border-[var(--border-subtle)] p-4">
+              <div className="flex items-center justify-between gap-4">
+                <span className="title-5 text-[var(--text-primary)]">Pages to include</span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setScope('all')}
+                    className={`button-xsm px-2.5 py-1 rounded border cursor-pointer ${
+                      scope === 'all'
+                        ? 'bg-[var(--surface-inverted)] text-[var(--text-inverted)] border-[var(--surface-inverted)]'
+                        : 'bg-[var(--surface-secondary)] text-[var(--text-secondary)] border-[var(--border-primary)]'
+                    }`}
+                  >
+                    All ({pages.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setScope('current')}
+                    className={`button-xsm px-2.5 py-1 rounded border cursor-pointer ${
+                      scope === 'current'
+                        ? 'bg-[var(--surface-inverted)] text-[var(--text-inverted)] border-[var(--surface-inverted)]'
+                        : 'bg-[var(--surface-secondary)] text-[var(--text-secondary)] border-[var(--border-primary)]'
+                    }`}
+                  >
+                    Current page
+                  </button>
+                </div>
+              </div>
+              <label className="inline-flex items-center gap-2 body-6 text-[var(--text-primary)] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={includeCropMarks}
+                  onChange={(e) => setIncludeCropMarks(e.target.checked)}
+                  className="accent-[#D6533D]"
+                />
+                Include print trim and crop marks (8 mm bleed margin)
+              </label>
+              <p className="caption-5 text-[var(--text-tertiary)]">
+                Each page is placed in exact document order using its configured millimetre dimensions ({activePage?.widthMm} × {activePage?.heightMm} mm). PDF pages are rasterized at 2x resolution for layout fidelity; use SVG or JSON when you need editable text layers.
+              </p>
