@@ -1132,3 +1132,230 @@ export function EditorPage({
         if (clipboard.length > 0 && activePage && publication) {
           const ts = new Date().toISOString();
           let z = maxZ + 1;
+          const pasted = clipboard.map((el) => ({
+            ...el,
+            id: makeClientId('el'),
+            pageId: activePage.id,
+            publicationId: publication.id,
+            x: el.x + 20,
+            y: el.y + 20,
+            zIndex: z++,
+            groupId: null,
+            createdAt: ts,
+            updatedAt: ts,
+          }));
+          commitDoc(pages, [...elements, ...pasted], true);
+          setSelectedIds(pasted.map((p) => p.id));
+        }
+        return;
+      }
+      if (mod && e.key.toLowerCase() === 'g') {
+        e.preventDefault();
+        if (e.shiftKey) handleUngroup();
+        else handleGroup();
+        return;
+      }
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault();
+        handleDeleteSelected();
+        return;
+      }
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key) && selectedIds.length > 0) {
+        e.preventDefault();
+        const step = e.shiftKey ? 10 : 1;
+        const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
+        const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
+        updateElements(selectedIds, (el) => ({ x: el.x + dx, y: el.y + dy }));
+        return;
+      }
+
+      if (e.key === '?') setShowShortcuts((s) => !s);
+      if (e.key === 'v' || e.key === 'V') setTool('select');
+      if (e.key === 'h' || e.key === 'H') setTool('hand');
+      if (e.key === 't' || e.key === 'T') setTool('text');
+      if (e.key === 'r' || e.key === 'R') setTool('rect');
+      if (e.key === 'o' || e.key === 'O') setTool('ellipse');
+      if (e.key === 'l' || e.key === 'L') setTool('line');
+      if (e.key === 'f' || e.key === 'F') setTool('frame');
+      if (e.key === 'Escape') {
+        setSelectedIds([]);
+        setTool('select');
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
+  // Canvas Click / Drag start
+  const handleCanvasPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button === 1 || tool === 'hand') {
+      dragStateRef.current = {
+        kind: 'pan',
+        startClientX: e.clientX,
+        startClientY: e.clientY,
+        originPan: { ...pan },
+      };
+      return;
+    }
+
+    if (!activePage || !pageNodeRef.current) return;
+    const rect = pageNodeRef.current.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / zoom;
+    const py = (e.clientY - rect.top) / zoom;
+
+    if (tool !== 'select') {
+      if (tool === 'heading') insertPreset('headline');
+      else if (tool === 'text') insertPreset('body');
+      else if (tool === 'quote') insertPreset('quote');
+      else if (tool === 'rect') {
+        insertElement({
+          type: 'shape',
+          name: 'Rectangle',
+          x: px,
+          y: py,
+          width: 160,
+          height: 110,
+          rotation: 0,
+          locked: false,
+          hidden: false,
+          groupId: null,
+          content: '',
+          style: { shapeKind: 'rect', backgroundColor: '#D6533D' },
+        });
+      } else if (tool === 'ellipse') {
+        insertElement({
+          type: 'shape',
+          name: 'Circle',
+          x: px,
+          y: py,
+          width: 120,
+          height: 120,
+          rotation: 0,
+          locked: false,
+          hidden: false,
+          groupId: null,
+          content: '',
+          style: { shapeKind: 'ellipse', backgroundColor: '#D6533D' },
+        });
+      } else if (tool === 'line') insertPreset('rule-h');
+      else if (tool === 'frame') insertPreset('frame');
+      else if (tool === 'image') {
+        insertElement({
+          type: 'image',
+          name: 'Image Frame',
+          x: px,
+          y: py,
+          width: 220,
+          height: 160,
+          rotation: 0,
+          locked: false,
+          hidden: false,
+          groupId: null,
+          content: '',
+          assetUrl: assets[0]?.url,
+          assetAlt: assets[0]?.alt || 'Editorial image',
+          style: { objectFit: 'cover' },
+        });
+      }
+      return;
+    }
+
+    // Marquee selection
+    setSelectedIds([]);
+    setEditingId(null);
+    dragStateRef.current = {
+      kind: 'marquee',
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      marqueeStart: { x: px, y: py },
+    };
+  };
+
+  const handleElementPointerDown = (e: React.PointerEvent, el: EditorialElement) => {
+    e.stopPropagation();
+    if (tool === 'hand') return;
+    if (editingId === el.id) return;
+    setEditingId(null);
+
+    // Expand group selection if grouped
+    const groupMembers = el.groupId
+      ? activePageElements.filter((x) => x.groupId === el.groupId).map((x) => x.id)
+      : [el.id];
+
+    let nextSelected: string[];
+    if (e.shiftKey) {
+      const set = new Set(selectedIds);
+      const alreadyAll = groupMembers.every((id) => set.has(id));
+      if (alreadyAll) groupMembers.forEach((id) => set.delete(id));
+      else groupMembers.forEach((id) => set.add(id));
+      nextSelected = Array.from(set);
+    } else if (selectedIds.includes(el.id)) {
+      nextSelected = selectedIds;
+    } else {
+      nextSelected = groupMembers;
+    }
+    setSelectedIds(nextSelected);
+
+    if (el.locked) return;
+
+    const initialEls: Record<string, { x: number; y: number; width: number; height: number; rotation: number }> = {};
+    activePageElements
+      .filter((x) => nextSelected.includes(x.id) && !x.locked)
+      .forEach((x) => {
+        initialEls[x.id] = { x: x.x, y: x.y, width: x.width, height: x.height, rotation: x.rotation };
+      });
+
+    dragStateRef.current = {
+      kind: 'move',
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      initialEls,
+    };
+  };
+
+  const startResize = (e: React.PointerEvent, el: EditorialElement, handle: string) => {
+    e.stopPropagation();
+    if (el.locked) return;
+    dragStateRef.current = {
+      kind: 'resize',
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      handle,
+      initialEls: {
+        [el.id]: { x: el.x, y: el.y, width: el.width, height: el.height, rotation: el.rotation },
+      },
+    };
+  };
+
+  const startRotate = (e: React.PointerEvent, el: EditorialElement) => {
+    e.stopPropagation();
+    if (el.locked || !pageNodeRef.current) return;
+    const rect = pageNodeRef.current.getBoundingClientRect();
+    dragStateRef.current = {
+      kind: 'rotate',
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      centerX: rect.left + (el.x + el.width / 2) * zoom,
+      centerY: rect.top + (el.y + el.height / 2) * zoom,
+      initialEls: {
+        [el.id]: { x: el.x, y: el.y, width: el.width, height: el.height, rotation: el.rotation },
+      },
+    };
+  };
+
+  const handleRulerClick = (orientation: 'horizontal' | 'vertical', e: React.MouseEvent<HTMLDivElement>) => {
+    if (!activePage || !pageNodeRef.current) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const pos = Math.round(
+      orientation === 'vertical'
+        ? (e.clientX - rect.left) / zoom
+        : (e.clientY - rect.top) / zoom
+    );
+    updatePage({
+      guides: [...activePage.guides, { id: makeClientId('gd'), orientation, position: pos }],
+    });
+    onNotify('info', `Added ${orientation} guide at ${pos}px. Click Clear guides in Page settings to remove.`);
+  };
+
+  const handleApplyTemplatePage = (tpl: PublicationTemplate, mode: 'replace' | 'append') => {
