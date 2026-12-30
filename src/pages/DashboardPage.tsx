@@ -150,3 +150,78 @@ export function DashboardPage({
       </section>
 
       {/* Bottom Split: Templates & Activity */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <section className="lg:col-span-7 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="heading-6 text-[var(--text-primary)]">Start from template</h2>
+            <button
+              type="button"
+              onClick={onViewAllTemplates}
+              className="body-5 text-[var(--text-accent)] inline-flex items-center gap-1 hover:underline cursor-pointer"
+            >
+              View gallery
+              <ArrowRight size={14} />
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {templates.slice(0, 4).map((tpl) => (
+              <div
+                key={tpl.id}
+                className="bg-[var(--surface-primary)] border border-[var(--border-primary)] rounded-xl p-4 flex items-center gap-4"
+              >
+                <div className="w-16 h-20 rounded-md overflow-hidden bg-[var(--surface-tertiary)] shrink-0 border border-[var(--border-subtle)]">
+                  {tpl.coverPreviewUrl ? (
+                    <img
+                      src={tpl.coverPreviewUrl}
+                      alt={tpl.name}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-[var(--text-muted)]">
+                      <SquaresFour size={18} />
+                    </div>
+                  )}
+                </div>
+                <div className="min-w-0 flex-1 space-y-1">
+                  <p className="caption-5 text-[var(--text-tertiary)]">{tpl.category} · {tpl.pageCount}p</p>
+                  <p className="title-4 text-[var(--text-primary)] truncate">{tpl.name}</p>
+                  <button
+                    type="button"
+                    onClick={() => onUseTemplate(tpl)}
+                    className="caption-3 text-[var(--text-accent)] hover:underline cursor-pointer"
+                  >
+                    Create edition
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="lg:col-span-5 space-y-4">
+          <h2 className="heading-6 text-[var(--text-primary)]">Recent activity</h2>
+          <div className="bg-[var(--surface-primary)] border border-[var(--border-primary)] rounded-xl divide-y divide-[var(--border-subtle)]">
+            {activity.length === 0 ? (
+              <div className="p-6 text-center caption-2 text-[var(--text-tertiary)]">
+                Your design activity will appear here as you create, save, and export pages.
+              </div>
+            ) : (
+              activity.slice(0, 6).map((item) => (
+                <div key={item.id} className="px-4 py-3 flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="body-5 text-[var(--text-primary)]">{item.action}</p>
+                    <p className="caption-5 text-[var(--text-tertiary)] truncate">{item.targetName}</p>
+                  </div>
+                  <span className="caption-5 text-[var(--text-muted)] whitespace-nowrap shrink-0 tabular-nums">
+                    {formatRelativeDate(item.createdAt)}
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
