@@ -186,3 +186,96 @@ export function AuthPage({
               <label htmlFor="auth-email" className="block title-5 text-[var(--text-primary)] mb-1.5">
                 Email address
               </label>
+              <input
+                id="auth-email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                aria-invalid={Boolean(fieldErrors.email)}
+                placeholder="editor@publication.org"
+                className="input-editorial w-full"
+              />
+              {fieldErrors.email && (
+                <p className="caption-5 text-[var(--text-error)] mt-1">{fieldErrors.email}</p>
+              )}
+            </div>
+
+            <div>
+              <label htmlFor="auth-password" className="block title-5 text-[var(--text-primary)] mb-1.5">
+                Password
+              </label>
+              <div className="relative">
+                <input
+                  id="auth-password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  aria-invalid={Boolean(fieldErrors.password)}
+                  placeholder={mode === 'register' ? 'At least 8 characters' : 'Enter password'}
+                  className="input-editorial w-full pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((s) => !s)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] cursor-pointer p-1"
+                >
+                  {showPassword ? <EyeSlash size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+              {fieldErrors.password && (
+                <p className="caption-5 text-[var(--text-error)] mt-1">{fieldErrors.password}</p>
+              )}
+            </div>
+
+            <button
+              type="submit"
+              disabled={submitting || guestLoading}
+              className="btn-editorial-primary button-md w-full mt-2 cursor-pointer"
+            >
+              {submitting
+                ? mode === 'register'
+                  ? 'Creating workspace...'
+                  : 'Signing in...'
+                : mode === 'register'
+                ? 'Create account'
+                : 'Sign in'}
+            </button>
+          </form>
+
+          <div className="my-6 flex items-center gap-3">
+            <div className="h-[1px] flex-1 bg-[var(--border-primary)]" />
+            <span className="caption-5 text-[var(--text-muted)]">or</span>
+            <div className="h-[1px] flex-1 bg-[var(--border-primary)]" />
+          </div>
+
+          <button
+            type="button"
+            onClick={handleGuest}
+            disabled={guestLoading || submitting}
+            className="btn-editorial-secondary button-md w-full cursor-pointer"
+          >
+            {guestLoading ? 'Preparing starter workspace...' : 'Open guest studio workspace'}
+          </button>
+
+          <p className="mt-6 body-6 text-[var(--text-secondary)] text-center">
+            {mode === 'register' ? 'Already have an account? ' : 'New to LayoutLab? '}
+            <button
+              type="button"
+              onClick={() => {
+                setError(null);
+                setFieldErrors({});
+                onSwitchMode(mode === 'register' ? 'login' : 'register');
+              }}
+              className="text-[var(--text-accent)] font-semibold hover:underline cursor-pointer"
+            >
+              {mode === 'register' ? 'Sign in' : 'Create account'}
+            </button>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
