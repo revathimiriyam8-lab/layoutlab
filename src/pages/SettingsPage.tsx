@@ -83,3 +83,88 @@ export function SettingsPage({
     <div className="space-y-10 max-w-[780px]">
       <div>
         <p className="caption-3 text-[var(--text-accent)] mb-1">Settings</p>
+        <h1 className="heading-3 text-[var(--text-primary)]">Profile and studio preferences</h1>
+        <p className="body-6 text-[var(--text-secondary)] mt-1">
+          Configure editor defaults, theme contrast, password protection, and full JSON backups.
+        </p>
+      </div>
+
+      {/* Profile Form */}
+      <form
+        onSubmit={handleProfileSave}
+        className="bg-[var(--surface-primary)] border border-[var(--border-primary)] rounded-xl p-6 space-y-4"
+      >
+        <h2 className="heading-6 text-[var(--text-primary)]">Editorial profile</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <label className="block">
+            <span className="title-5 text-[var(--text-primary)] block mb-1">Display name</span>
+            <input type="text" value={name} onChange={(e) => setName(e.target.value)} className="input-editorial w-full" />
+          </label>
+          <label className="block">
+            <span className="title-5 text-[var(--text-primary)] block mb-1">Role</span>
+            <input type="text" value={role} onChange={(e) => setRole(e.target.value)} className="input-editorial w-full" />
+          </label>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <label className="block">
+            <span className="title-5 text-[var(--text-primary)] block mb-1">Studio name</span>
+            <input type="text" value={studioName} onChange={(e) => setStudioName(e.target.value)} className="input-editorial w-full" />
+          </label>
+          <label className="block">
+            <span className="title-5 text-[var(--text-primary)] block mb-1">Email address</span>
+            <input type="email" value={user.email} disabled className="input-editorial w-full opacity-65" />
+          </label>
+        </div>
+        <div className="pt-2">
+          <button type="submit" disabled={savingProfile} className="btn-editorial-primary button-sm cursor-pointer">
+            {savingProfile ? 'Saving...' : 'Save profile'}
+          </button>
+        </div>
+      </form>
+
+      {/* Studio Preferences */}
+      <section className="bg-[var(--surface-primary)] border border-[var(--border-primary)] rounded-xl p-6 space-y-5">
+        <h2 className="heading-6 text-[var(--text-primary)]">Editor defaults</h2>
+
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <p className="body-4 text-[var(--text-primary)]">Interface theme</p>
+            <p className="caption-5 text-[var(--text-tertiary)]">Switch between warm Paper light mode and darkroom contrast.</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => handlePref({ theme: preferences.theme === 'light' ? 'dark' : 'light' })}
+            className="btn-editorial-secondary button-sm inline-flex items-center gap-2 cursor-pointer"
+          >
+            {preferences.theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
+            {preferences.theme === 'light' ? 'Darkroom' : 'Paper Light'}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-[var(--border-subtle)]">
+          <label className="block">
+            <span className="title-5 text-[var(--text-primary)] block mb-1">Default page format</span>
+            <select
+              value={preferences.defaultFormatId}
+              onChange={(e) => handlePref({ defaultFormatId: e.target.value as PageFormatId })}
+              className="input-editorial w-full"
+            >
+              {PAGE_FORMATS.map((f) => (
+                <option key={f.id} value={f.id}>{f.label}</option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className="title-5 text-[var(--text-primary)] block mb-1">Snap distance (px)</span>
+            <input
+              type="number"
+              min={2}
+              max={20}
+              value={preferences.snapThreshold}
+              onChange={(e) => handlePref({ snapThreshold: Number(e.target.value) || 6 })}
+              className="input-editorial w-full font-mono-num"
+            />
+          </label>
+        </div>
+
+        <div className="flex flex-wrap gap-6 pt-2">
