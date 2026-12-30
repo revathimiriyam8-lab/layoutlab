@@ -319,3 +319,110 @@ export function LandingPage({
   const workflowReveal = useRevealOnce<HTMLElement>();
   const faqReveal = useRevealOnce<HTMLElement>();
 
+  const navLinks = [
+    { label: 'Capabilities', href: '#capabilities' },
+    { label: 'Templates', href: '#templates' },
+    { label: 'Workflow', href: '#workflow' },
+    { label: 'FAQ', href: '#faq' },
+  ];
+
+  const benefits = [
+    {
+      index: '01',
+      title: 'Live Swiss grids and snap guides',
+      detail: 'Configure columns, rows, gutters, four side margins, and baseline lines per page. Drag guides directly from horizontal and vertical rulers.',
+      span: 'md:col-span-7',
+      icon: GridFour,
+    },
+    {
+      index: '02',
+      title: 'Editable typography at every step',
+      detail: 'Set font size, weight, line height, letter spacing, drop caps, and multi column text blocks without flattening copy into pictures.',
+      span: 'md:col-span-5',
+      icon: TextT,
+    },
+    {
+      index: '03',
+      title: 'Image masks and crop control',
+      detail: 'Upload local images into your project library, apply arch, circle, or rounded masks, and adjust framing, grayscale, and contrast inline.',
+      span: 'md:col-span-5',
+      icon: ImageIcon,
+    },
+    {
+      index: '04',
+      title: 'PDF, PNG, SVG, and JSON exports',
+      detail: 'Deliver print ordered multi page PDFs with exact millimetre dimensions, high resolution page PNGs, editable vector SVGs, and project backups.',
+      span: 'md:col-span-7',
+      icon: DownloadSimple,
+    },
+  ];
+
+  return (
+    <div className="min-h-screen bg-[var(--surface-canvas)] text-[var(--text-primary)]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 btn-editorial-dark button-sm"
+      >
+        Skip to content
+      </a>
+
+      {/* Floating Compact Top Bar — 3 Zones */}
+      <header className="fixed top-4 left-0 right-0 z-40 px-4 pointer-events-none flex justify-center">
+        <div
+          className="pointer-events-auto flex items-center justify-between gap-8 px-4 py-2 rounded-xl border border-[var(--border-primary)] max-w-full"
+          style={{
+            backgroundColor: 'var(--surface-nav)',
+            backdropFilter: 'blur(12px)',
+            WebkitBackdropFilter: 'blur(12px)',
+          }}
+        >
+          {/* Zone 1: Single text brand wordmark */}
+          <a
+            href="#top"
+            onClick={(e) => {
+              e.preventDefault();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="flex items-center gap-2 title-3 font-semibold text-[var(--text-primary)] whitespace-nowrap shrink-0"
+          >
+            <LayoutLabMark size={20} />
+            LayoutLab
+          </a>
+
+          {/* Zone 2: 4 concise single-line nav links */}
+          <nav aria-label="Primary" className="hidden md:flex items-center gap-6">
+            {navLinks.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className="body-5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-300 whitespace-nowrap shrink-0"
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+
+          {/* Zone 3: 1 primary action (plus mobile menu button on small screens) */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onOpenStudio}
+              className="btn-editorial-primary button-sm cursor-pointer"
+            >
+              {isAuthenticated ? 'Go to dashboard' : 'Open studio'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMenuOpen((o) => !o)}
+              aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={menuOpen}
+              className="md:hidden w-9 h-9 flex items-center justify-center rounded-md text-[var(--text-primary)] hover:bg-[var(--surface-primary-hover)] transition-colors cursor-pointer"
+            >
+              {menuOpen ? <X size={20} /> : <List size={20} />}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile full height blurred menu */}
+      {menuOpen && (
