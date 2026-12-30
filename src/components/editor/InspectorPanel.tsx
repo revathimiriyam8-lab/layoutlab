@@ -538,3 +538,111 @@ export function InspectorPanel({
               onChange={(e) => onUpdateElements([el.id], () => ({ height: Math.max(1, Number(e.target.value) || 1) }))}
               className="input-editorial w-full py-1 font-mono-num"
             />
+          </label>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 items-end">
+          <label className="block">
+            <span className="caption-5 text-[var(--text-tertiary)] block mb-0.5">Rotation (°)</span>
+            <input
+              type="number"
+              min={-180}
+              max={180}
+              value={Math.round(el.rotation)}
+              onChange={(e) => onUpdateElements([el.id], () => ({ rotation: Number(e.target.value) || 0 }))}
+              className="input-editorial w-full py-1 font-mono-num"
+            />
+          </label>
+          <label className="block">
+            <span className="caption-5 text-[var(--text-tertiary)] block mb-0.5">
+              Opacity {Math.round((s.opacity ?? 1) * 100)}%
+            </span>
+            <input
+              type="range"
+              min={0.05}
+              max={1}
+              step={0.05}
+              value={s.opacity ?? 1}
+              onChange={(e) => patchStyle({ opacity: Number(e.target.value) })}
+              className="w-full accent-[#D6533D]"
+            />
+          </label>
+        </div>
+
+        <div className="grid grid-cols-4 gap-1">
+          {(['back', 'backward', 'forward', 'front'] as const).map((dir) => (
+            <button
+              key={dir}
+              type="button"
+              onClick={() => onLayerOrder(dir)}
+              className="py-1 px-1 rounded border border-[var(--border-primary)] text-[11px] bg-[var(--surface-primary)] hover:bg-[var(--surface-primary-hover)] capitalize cursor-pointer"
+            >
+              {dir}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Typography Studio */}
+      {isText && (
+        <div className="space-y-3 pt-3 border-t border-[var(--border-subtle)]">
+          <h4 className="caption-3 text-[var(--text-accent)]">Typography studio</h4>
+
+          {designSystem && designSystem.typeStyles.length > 0 && (
+            <label className="block">
+              <span className="caption-5 text-[var(--text-tertiary)] block mb-1">Apply style preset</span>
+              <select
+                value=""
+                onChange={(e) => {
+                  const preset = designSystem.typeStyles.find((t) => t.id === e.target.value);
+                  if (preset) {
+                    patchStyle({
+                      fontFamily: preset.fontFamily,
+                      fontSize: preset.fontSize,
+                      fontWeight: preset.fontWeight,
+                      lineHeight: preset.lineHeight,
+                      letterSpacing: preset.letterSpacing,
+                      textTransform: preset.textTransform,
+                      color: preset.color,
+                      stylePresetId: preset.id,
+                    });
+                  }
+                }}
+                className="input-editorial w-full py-1.5"
+              >
+                <option value="">Choose preset...</option>
+                {designSystem.typeStyles.map((ts) => (
+                  <option key={ts.id} value={ts.id}>
+                    {ts.name} ({ts.fontSize}px)
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          <label className="block">
+            <span className="caption-5 text-[var(--text-tertiary)] block mb-1">Content</span>
+            <textarea
+              rows={3}
+              value={el.content}
+              onChange={(e) => onUpdateElements([el.id], () => ({ content: e.target.value }))}
+              className="input-editorial w-full py-1.5 resize-y"
+            />
+          </label>
+
+          {el.type === 'quote' && (
+            <label className="block">
+              <span className="caption-5 text-[var(--text-tertiary)] block mb-1">Attribution</span>
+              <input
+                type="text"
+                value={s.attribution || ''}
+                onChange={(e) => patchStyle({ attribution: e.target.value })}
+                placeholder="Author name"
+                className="input-editorial w-full py-1.5"
+              />
+            </label>
+          )}
+
+          <div className="grid grid-cols-2 gap-2">
+            <label className="block">
+              <span className="caption-5 text-[var(--text-tertiary)] block mb-0.5">Font</span>
