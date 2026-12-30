@@ -646,3 +646,111 @@ export function InspectorPanel({
           <div className="grid grid-cols-2 gap-2">
             <label className="block">
               <span className="caption-5 text-[var(--text-tertiary)] block mb-0.5">Font</span>
+              <select
+                value={s.fontFamily || 'Manrope'}
+                onChange={(e) => patchStyle({ fontFamily: e.target.value })}
+                className="input-editorial w-full py-1"
+              >
+                {FONT_FAMILIES.map((f) => (
+                  <option key={f} value={f}>{f}</option>
+                ))}
+              </select>
+            </label>
+            <label className="block">
+              <span className="caption-5 text-[var(--text-tertiary)] block mb-0.5">Weight</span>
+              <select
+                value={s.fontWeight ?? 400}
+                onChange={(e) => patchStyle({ fontWeight: Number(e.target.value) as 400 | 500 | 600 | 700 })}
+                className="input-editorial w-full py-1"
+              >
+                <option value={400}>Regular</option>
+                <option value={500}>Medium</option>
+                <option value={600}>Semibold</option>
+                <option value={700}>Bold</option>
+              </select>
+            </label>
+            <label className="block">
+              <span className="caption-5 text-[var(--text-tertiary)] block mb-0.5">Size (px)</span>
+              <input
+                type="number"
+                min={7}
+                max={200}
+                value={s.fontSize ?? 14}
+                onChange={(e) => patchStyle({ fontSize: Math.max(7, Number(e.target.value) || 12) })}
+                className="input-editorial w-full py-1 font-mono-num"
+              />
+            </label>
+            <label className="block">
+              <span className="caption-5 text-[var(--text-tertiary)] block mb-0.5">Line height</span>
+              <input
+                type="number"
+                step={0.05}
+                min={0.8}
+                max={3}
+                value={s.lineHeight ?? 1.4}
+                onChange={(e) => patchStyle({ lineHeight: Number(e.target.value) || 1.4 })}
+                className="input-editorial w-full py-1 font-mono-num"
+              />
+            </label>
+            <label className="block">
+              <span className="caption-5 text-[var(--text-tertiary)] block mb-0.5">Tracking (em)</span>
+              <input
+                type="number"
+                step={0.01}
+                min={-0.1}
+                max={0.4}
+                value={s.letterSpacing ?? 0}
+                onChange={(e) => patchStyle({ letterSpacing: Number(e.target.value) || 0 })}
+                className="input-editorial w-full py-1 font-mono-num"
+              />
+            </label>
+            <label className="block">
+              <span className="caption-5 text-[var(--text-tertiary)] block mb-0.5">Columns</span>
+              <select
+                value={s.textColumns ?? 1}
+                onChange={(e) => patchStyle({ textColumns: Number(e.target.value) as 1 | 2 | 3 })}
+                className="input-editorial w-full py-1"
+              >
+                <option value={1}>1 column</option>
+                <option value={2}>2 columns</option>
+                <option value={3}>3 columns</option>
+              </select>
+            </label>
+          </div>
+
+          <div className="flex items-center gap-1">
+            {(
+              [
+                ['left', TextAlignLeft],
+                ['center', TextAlignCenter],
+                ['right', TextAlignRight],
+                ['justify', TextAlignJustify],
+              ] as const
+            ).map(([align, Icon]) => (
+              <button
+                key={align}
+                type="button"
+                onClick={() => patchStyle({ textAlign: align })}
+                className={`flex-1 py-1.5 rounded border flex items-center justify-center cursor-pointer ${
+                  (s.textAlign ?? 'left') === align
+                    ? 'bg-[var(--surface-inverted)] text-[var(--text-inverted)] border-[var(--surface-inverted)]'
+                    : 'bg-[var(--surface-primary)] text-[var(--text-secondary)] border-[var(--border-primary)]'
+                }`}
+              >
+                <Icon size={15} />
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center justify-between gap-2">
+            <label className="inline-flex items-center gap-1.5 caption-4 text-[var(--text-primary)] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(s.dropCap)}
+                onChange={(e) => patchStyle({ dropCap: e.target.checked })}
+                className="accent-[#D6533D]"
+              />
+              Drop cap
+            </label>
+            <select
+              value={s.textTransform ?? 'none'}
