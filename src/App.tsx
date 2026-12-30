@@ -91,3 +91,95 @@ export default function App() {
     let active = true;
     Promise.all([
       api.getTemplates().catch(() => ({ templates: [] as PublicationTemplate[] })),
+      api.me().catch(() => ({ user: null, preferences: null })),
+    ])
+      .then(([tplRes, meRes]) => {
+        if (!active) return;
+        setTemplates(tplRes.templates);
+        if (meRes.user) {
+          setUser(meRes.user);
+          if (meRes.preferences) {
+            setPreferences(meRes.preferences);
+            setTheme(meRes.preferences.theme);
+          }
+        }
+      })
+      .finally(() => {
+        if (active) setBooting(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const refreshWorkspace = useCallback(async () => {
+    if (!user) return;
+    setLoadingWorkspace(true);
+    try {
+      const [pubRes, actRes, dsRes] = await Promise.all([
+        api.listPublications(),
+        api.getActivity(),
+        api.listDesignSystems(),
+      ]);
+      setPublications(pubRes.publications);
+      setActivity(actRes.activity);
+      setDesignSystems(dsRes.designSystems);
+    } catch (err) {
+      notify('error', err instanceof ApiError ? err.message : 'Could not refresh workspace.');
+    } finally {
+      setLoadingWorkspace(false);
+    }
+  }, [user, notify]);
+
+  useEffect(() => {
+    if (user) {
+      void refreshWorkspace();
+    } else {
+      setPublications([]);
+      setActivity([]);
+      setDesignSystems([]);
+    }
+  }, [user, refreshWorkspace]);
+
+  const handleToggleTheme = async () => {
+    const next = theme === 'light' ? 'dark' : 'light';
+    setTheme(next);
+    setPreferences((p) => ({ ...p, theme: next }));
+    if (user) {
+      try {
+        await api.updatePreferences({ theme: next });
+      } catch {
+        // Ignore transient pref sync failure
+      }
+    }
+  };
+
+  const handleAuthSuccess = (nextUser: UserProfile, nextPrefs: UserPreferences) => {
+    setUser(nextUser);
+    setPreferences(nextPrefs);
+    setTheme(nextPrefs.theme);
+    navigate('/dashboard', true);
+    notify('success', `Welcome to LayoutLab, ${nextUser.name.split(' ')[0]}.`);
+  };
+
+  const handleLogout = async () => {
+    try {
+      await api.logout();
+    } catch {
+      // Clear local state regardless
+    }
+    setUser(null);
+    navigate('/', true);
+    notify('info', 'Signed out of LayoutLab.');
+  };
+
+  const handleCreatePublication = async (payload: {
+    title: string;
+    subtitle: string;
+    category: PublicationCategory;
+    formatId: PageFormatId;
+    issueNumber: string;
+  }) => {
+    const res = await api.createPublication(payload);
+    await refreshWorkspace();
+    navigate(`/editor/${res.publication.id}`);
