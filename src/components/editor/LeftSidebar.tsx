@@ -371,3 +371,96 @@ export function LeftSidebar({
                   { id: 'dropcap-body', label: 'Drop Cap Essay', desc: 'Two column body text' },
                   { id: 'body', label: 'Body Paragraph', desc: 'Single column copy' },
                   { id: 'quote', label: 'Pull Quote', desc: 'Rule accented quote' },
+                  { id: 'caption', label: 'Figure Caption', desc: 'Image credit note' },
+                  { id: 'folio', label: 'Page Folio', desc: 'Running header / number' },
+                ].map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => onInsertPreset(item.id)}
+                    className="text-left px-3 py-2 rounded-md border border-[var(--border-primary)] bg-[var(--surface-secondary)] hover:border-[var(--border-accent)] transition-colors cursor-pointer"
+                  >
+                    <p className="caption-4 text-[var(--text-primary)]">{item.label}</p>
+                    <p className="text-[10px] text-[var(--text-muted)]">{item.desc}</p>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
+              <h4 className="caption-3 text-[var(--text-accent)]">Shapes and dividers</h4>
+              <div className="grid grid-cols-2 gap-1.5">
+                {[
+                  { id: 'rule-h', label: 'Horizontal rule' },
+                  { id: 'rule-v', label: 'Vertical rule' },
+                  { id: 'double-rule', label: 'Double rule' },
+                  { id: 'rect', label: 'Color block' },
+                  { id: 'ellipse', label: 'Circle' },
+                  { id: 'pill', label: 'Pill shape' },
+                  { id: 'arch', label: 'Arch shape' },
+                  { id: 'frame', label: 'Outline frame' },
+                ].map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => onInsertPreset(item.id)}
+                    className="px-2.5 py-2 rounded-md border border-[var(--border-primary)] bg-[var(--surface-secondary)] hover:border-[var(--border-accent)] caption-5 text-[var(--text-primary)] cursor-pointer text-center"
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {tab === 'templates' && (
+          <div className="space-y-3">
+            <p className="caption-5 text-[var(--text-tertiary)]">
+              Apply a cover composition to this page or append as a new page.
+            </p>
+            {templates.map((tpl) => (
+              <div
+                key={tpl.id}
+                className="rounded-lg border border-[var(--border-primary)] bg-[var(--surface-secondary)] overflow-hidden"
+              >
+                {tpl.coverPreviewUrl && (
+                  <div className="h-24 bg-[var(--surface-tertiary)] overflow-hidden">
+                    <img
+                      src={tpl.coverPreviewUrl}
+                      alt={tpl.name}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                )}
+                <div className="p-2.5 space-y-2">
+                  <div>
+                    <p className="caption-4 text-[var(--text-primary)]">{tpl.name}</p>
+                    <p className="text-[10px] text-[var(--text-muted)]">{tpl.category} · {tpl.dimensionsLabel}</p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => onApplyTemplatePage(tpl, 'replace')}
+                      className="btn-editorial-secondary button-xsm py-1 cursor-pointer"
+                    >
+                      Replace page
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onApplyTemplatePage(tpl, 'append')}
+                      className="btn-editorial-primary button-xsm py-1 cursor-pointer"
+                    >
+                      Append page
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
