@@ -92,3 +92,96 @@ export function LeftSidebar({
 
   const handleUploadChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      await onUploadAsset(file);
+    } finally {
+      setUploading(false);
+      e.target.value = '';
+    }
+  };
+
+  return (
+    <div className="flex flex-col h-full bg-[var(--surface-primary)] border-r border-[var(--border-primary)]">
+      {/* Tab Bar */}
+      <div className="grid grid-cols-5 border-b border-[var(--border-subtle)] bg-[var(--surface-secondary)]">
+        {tabs.map((t) => {
+          const Icon = t.icon;
+          const active = tab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => onChangeTab(t.id)}
+              title={t.label}
+              className={`py-2.5 flex flex-col items-center gap-0.5 text-[10px] font-medium transition-colors cursor-pointer ${
+                active
+                  ? 'text-[var(--text-accent)] bg-[var(--surface-primary)] border-b-2 border-[var(--border-accent)]'
+                  : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              <Icon size={16} weight={active ? 'fill' : 'regular'} />
+              <span>{t.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Tab Body */}
+      <div className="flex-1 overflow-y-auto p-3 space-y-3">
+        {tab === 'pages' && (
+          <>
+            <button
+              type="button"
+              onClick={onAddPage}
+              className="btn-editorial-primary button-xsm w-full inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Plus size={14} weight="bold" />
+              Add new page
+            </button>
+
+            <div className="space-y-2.5">
+              {pages.map((pg, idx) => {
+                const active = pg.id === activePageId;
+                const scale = Math.min(180 / pg.width, 130 / pg.height);
+                return (
+                  <div
+                    key={pg.id}
+                    className={`rounded-lg border p-2 transition-colors ${
+                      active
+                        ? 'border-[var(--border-accent)] bg-[var(--surface-accent-subtle)]'
+                        : 'border-[var(--border-primary)] bg-[var(--surface-secondary)]'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onSelectPage(pg.id)}
+                      className="w-full flex flex-col items-center gap-2 cursor-pointer"
+                    >
+                      <div className="shadow-sm border border-[#C3BCB0] overflow-hidden">
+                        <PageSurface
+                          page={pg}
+                          elements={elements.filter((e) => e.pageId === pg.id)}
+                          scale={scale}
+                        />
+                      </div>
+                    </button>
+                    <div className="mt-2 flex items-center justify-between gap-1">
+                      <div className="min-w-0">
+                        <p className="caption-4 text-[var(--text-primary)] truncate">
+                          {idx + 1}. {pg.name}
+                        </p>
+                        {pg.isCover && (
+                          <span className="text-[10px] text-[var(--text-accent)]">Cover page</span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-0.5 shrink-0">
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          onClick={() => onMovePage(pg.id, -1)}
+                          aria-label="Move page up"
+                          className="p-1 rounded hover:bg-[var(--surface-primary-hover)] disabled:opacity-30 cursor-pointer"
+                        >
+                          <ArrowUp size={12} />
