@@ -1586,3 +1586,230 @@ export function EditorPage({
             type="button"
             onClick={() => setSnapEnabled((v) => !v)}
             title="Toggle snapping"
+            className={`w-8 h-8 rounded flex items-center justify-center cursor-pointer ${
+              snapEnabled ? 'bg-[var(--surface-accent-subtle)] text-[var(--text-accent)]' : 'text-[var(--text-secondary)] hover:bg-[var(--surface-primary-hover)]'
+            }`}
+          >
+            <Magnet size={16} />
+          </button>
+
+          <div className="flex items-center border border-[var(--border-primary)] rounded-md bg-[var(--surface-secondary)] px-1 ml-0.5">
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.max(0.25, Number((z - 0.1).toFixed(2))))}
+              aria-label="Zoom out"
+              className="p-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+            >
+              <Minus size={12} />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setZoom(0.8);
+                setPan({ x: 0, y: 0 });
+              }}
+              title="Reset zoom and pan"
+              className="font-mono-num text-[11px] w-10 text-center text-[var(--text-primary)] cursor-pointer"
+            >
+              {Math.round(zoom * 100)}%
+            </button>
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.min(2.2, Number((z + 0.1).toFixed(2))))}
+              aria-label="Zoom in"
+              className="p-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+            >
+              <Plus size={12} />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowShortcuts(true)}
+            title="Keyboard shortcuts (?)"
+            aria-label="Keyboard shortcuts"
+            className="hidden sm:flex w-8 h-8 rounded items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--surface-primary-hover)] cursor-pointer"
+          >
+            <Keyboard size={16} />
+          </button>
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            title="Toggle Paper / Darkroom mode"
+            aria-label="Toggle theme"
+            className="hidden sm:flex w-8 h-8 rounded items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--surface-primary-hover)] cursor-pointer"
+          >
+            {preferences.theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowPreview(true)}
+            className="btn-editorial-secondary button-xsm inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <Eye size={14} />
+            Preview
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              void saveNow();
+              setShowExport(true);
+            }}
+            className="btn-editorial-primary button-xsm inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <DownloadSimple size={14} weight="bold" />
+            Export
+          </button>
+        </div>
+      </header>
+
+      {/* Recovery Banner */}
+      {recoveryDraft && (
+        <div className="px-4 py-2 bg-[var(--surface-warning-subtle)] border-b border-[var(--text-warning)] flex flex-wrap items-center justify-between gap-2 caption-4 text-[var(--text-warning)]">
+          <span>
+            A newer local recovery draft from {new Date(recoveryDraft.savedAt).toLocaleTimeString()} was found.
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                commitDoc(recoveryDraft.pages, recoveryDraft.elements, true);
+                setRecoveryDraft(null);
+                onNotify('success', 'Recovered unsaved draft changes.');
+              }}
+              className="px-2.5 py-1 rounded bg-[#24231F] text-[#F2EFE8] button-xsm cursor-pointer"
+            >
+              Restore draft
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                try {
+                  localStorage.removeItem(draftKey(publication.id));
+                } catch {
+                  // ignore
+                }
+                setRecoveryDraft(null);
+              }}
+              className="underline cursor-pointer"
+            >
+              Discard
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Main 3-Pane Studio Workspace */}
+      <div className="flex-1 flex min-h-0 overflow-hidden relative">
+        {/* Left Sidebar */}
+        {leftOpen && (
+          <aside className="w-[248px] shrink-0 h-full overflow-hidden hidden md:block">
+            <LeftSidebar
+              tab={leftTab}
+              onChangeTab={setLeftTab}
+              pages={pages}
+              activePageId={activePage.id}
+              elements={elements}
+              selectedIds={selectedIds}
+              assets={assets}
+              templates={templates}
+              onSelectPage={(id) => {
+                setActivePageId(id);
+                setSelectedIds([]);
+                setEditingId(null);
+              }}
+              onAddPage={handleAddPage}
+              onDuplicatePage={handleDuplicatePage}
+              onDeletePage={handleDeletePage}
+              onMovePage={handleMovePage}
+              onSelectLayer={(id, additive) => {
+                if (additive) {
+                  setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+                } else {
+                  setSelectedIds([id]);
+                }
+              }}
+              onToggleLock={(id) => updateElements([id], (c) => ({ locked: !c.locked }))}
+              onToggleHidden={(id) => updateElements([id], (c) => ({ hidden: !c.hidden }))}
+              onReorderLayer={handleReorderSingleLayer}
+              onDeleteLayer={(id) => {
+                commitDoc(pages, elements.filter((e) => e.id !== id), true);
+                setSelectedIds((prev) => prev.filter((x) => x !== id));
+              }}
+              onUploadAsset={async (file) => {
+                try {
+                  const res = await api.uploadAsset(file);
+                  setAssets((prev) => [res.asset, ...prev]);
+                  onNotify('success', `Uploaded "${res.asset.name}".`);
+                } catch (err) {
+                  onNotify('error', err instanceof ApiError ? err.message : 'Upload failed.');
+                }
+              }}
+              onInsertAsset={(asset) => {
+                insertElement({
+                  type: 'image',
+                  name: asset.name,
+                  x: activePage.grid.marginLeft,
+                  y: activePage.grid.marginTop + 40,
+                  width: Math.min(280, activePage.width - 80),
+                  height: 210,
+                  rotation: 0,
+                  locked: false,
+                  hidden: false,
+                  groupId: null,
+                  content: '',
+                  assetUrl: asset.url,
+                  assetAlt: asset.alt,
+                  style: { objectFit: 'cover', cropZoom: 1, cropX: 50, cropY: 50, maskKind: 'none' },
+                });
+              }}
+              onDeleteAsset={async (id) => {
+                try {
+                  await api.deleteAsset(id);
+                  setAssets((prev) => prev.filter((a) => a.id !== id));
+                  onNotify('success', 'Asset removed.');
+                } catch (err) {
+                  onNotify('error', err instanceof ApiError ? err.message : 'Could not delete asset.');
+                }
+              }}
+              onInsertPreset={insertPreset}
+              onApplyTemplatePage={handleApplyTemplatePage}
+            />
+          </aside>
+        )}
+
+        {/* Central Canvas Desk */}
+        <section
+          className={`flex-1 overflow-auto canvas-desk-surface relative flex items-center justify-center p-12 ${
+            tool === 'hand' ? 'cursor-grab active:cursor-grabbing' : tool === 'select' ? 'cursor-default' : 'cursor-crosshair'
+          }`}
+          onPointerDown={handleCanvasPointerDown}
+          onWheel={(e) => {
+            if (e.ctrlKey || e.metaKey) {
+              e.preventDefault();
+              setZoom((z) => Math.min(2.2, Math.max(0.25, Number((z - e.deltaY * 0.001).toFixed(2)))));
+            }
+          }}
+          onPointerMove={(e) => {
+            if (!pageNodeRef.current) return;
+            const rect = pageNodeRef.current.getBoundingClientRect();
+            setCursorPos({
+              x: Math.round((e.clientX - rect.left) / zoom),
+              y: Math.round((e.clientY - rect.top) / zoom),
+            });
+          }}
+        >
+          {/* Floating Canvas + Rulers Wrapper */}
+          <div
+            style={{
+              transform: `translate(${pan.x}px, ${pan.y}px)`,
+              position: 'relative',
+            }}
+          >
+            {/* Horizontal Ruler */}
+            {showRulers && (
+              <div
+                onClick={(e) => handleRulerClick('vertical', e)}
+                title="Click ruler to drop a vertical guide"
+                style={{
