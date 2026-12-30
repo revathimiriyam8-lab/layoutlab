@@ -278,3 +278,96 @@ export function LeftSidebar({
                       title={el.locked ? 'Unlock' : 'Lock'}
                       className={`p-1 cursor-pointer ${el.locked ? 'text-[var(--text-accent)]' : 'text-[var(--text-tertiary)]'}`}
                     >
+                      {el.locked ? <Lock size={12} /> : <LockOpen size={12} />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onToggleHidden(el.id)}
+                      title={el.hidden ? 'Show' : 'Hide'}
+                      className="p-1 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] cursor-pointer"
+                    >
+                      {el.hidden ? <EyeSlash size={12} /> : <Eye size={12} />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onDeleteLayer(el.id)}
+                      title="Delete layer"
+                      className="p-1 text-[var(--text-tertiary)] hover:text-[var(--text-error)] cursor-pointer"
+                    >
+                      <Trash size={12} />
+                    </button>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        )}
+
+        {tab === 'assets' && (
+          <div className="space-y-3">
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif"
+              className="sr-only"
+              onChange={handleUploadChange}
+            />
+            <button
+              type="button"
+              disabled={uploading}
+              onClick={() => fileRef.current?.click()}
+              className="btn-editorial-primary button-xsm w-full inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <UploadSimple size={14} weight="bold" />
+              {uploading ? 'Uploading...' : 'Upload local image'}
+            </button>
+            <p className="text-[11px] text-[var(--text-muted)]">PNG, JPEG, WebP, or GIF up to 10 MB.</p>
+
+            <div className="grid grid-cols-2 gap-2">
+              {assets.map((asset) => (
+                <div
+                  key={asset.id}
+                  className="rounded-lg border border-[var(--border-primary)] bg-[var(--surface-secondary)] overflow-hidden group"
+                >
+                  <button
+                    type="button"
+                    onClick={() => onInsertAsset(asset)}
+                    className="w-full aspect-[4/3] bg-[var(--surface-tertiary)] overflow-hidden block cursor-pointer"
+                  >
+                    <img
+                      src={asset.url}
+                      alt={asset.alt}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                  </button>
+                  <div className="p-1.5 flex items-center justify-between gap-1">
+                    <span className="text-[10px] text-[var(--text-secondary)] truncate">{asset.name}</span>
+                    {!asset.isBuiltIn && (
+                      <button
+                        type="button"
+                        onClick={() => onDeleteAsset(asset.id)}
+                        aria-label={`Remove ${asset.name}`}
+                        className="text-[var(--text-muted)] hover:text-[var(--text-error)] cursor-pointer"
+                      >
+                        <Trash size={11} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {tab === 'insert' && (
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <h4 className="caption-3 text-[var(--text-accent)]">Editorial typography</h4>
+              <div className="grid grid-cols-1 gap-1.5">
+                {[
+                  { id: 'masthead', label: 'Cover Masthead', desc: 'Bold display header' },
+                  { id: 'heading', label: 'Headline Block', desc: 'Section lead headline' },
+                  { id: 'dropcap-body', label: 'Drop Cap Essay', desc: 'Two column body text' },
+                  { id: 'body', label: 'Body Paragraph', desc: 'Single column copy' },
+                  { id: 'quote', label: 'Pull Quote', desc: 'Rule accented quote' },
