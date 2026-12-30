@@ -168,3 +168,88 @@ export function ProjectsPage({
             <button
               type="button"
               onClick={() => setLayout('list')}
+              aria-label="List view"
+              className={`p-1.5 rounded cursor-pointer ${layout === 'list' ? 'bg-[var(--surface-primary-hover)] text-[var(--text-primary)]' : 'text-[var(--text-muted)]'}`}
+            >
+              <Rows size={16} />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {filtered.length === 0 ? (
+        publications.length === 0 ? (
+          <EmptyPublicationsCard onNew={onNewPublication} onBrowseTemplates={onBrowseTemplates} />
+        ) : (
+          <div className="rounded-xl border border-[var(--border-primary)] bg-[var(--surface-primary)] p-10 text-center space-y-2">
+            <p className="title-2 text-[var(--text-primary)]">No matching publications</p>
+            <p className="body-6 text-[var(--text-secondary)]">Clear your search filter to view all editions.</p>
+          </div>
+        )
+      ) : layout === 'grid' ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filtered.map((pub) => {
+            const scale = pub.coverPage ? Math.min(240 / pub.coverPage.width, 200 / pub.coverPage.height) : 0.28;
+            return (
+              <article
+                key={pub.id}
+                className="bg-[var(--surface-primary)] border border-[var(--border-primary)] rounded-xl overflow-hidden flex flex-col"
+              >
+                <button
+                  type="button"
+                  onClick={() => onOpenEditor(pub.id)}
+                  className="h-[224px] bg-[var(--surface-desk)] flex items-center justify-center p-4 overflow-hidden border-b border-[var(--border-subtle)] cursor-pointer hover:opacity-95 transition-opacity"
+                >
+                  {pub.coverPage && (
+                    <div className="shadow-sm border border-[#C3BCB0]">
+                      <PageSurface page={pub.coverPage} elements={pub.coverElements || []} scale={scale} />
+                    </div>
+                  )}
+                </button>
+                <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2 caption-5 text-[var(--text-tertiary)] mb-1">
+                      <span>{pub.category}</span>
+                      <span>·</span>
+                      <span className="tabular-nums">{pub.pageCount} pages</span>
+                      <span>·</span>
+                      <span>{pub.status}</span>
+                    </div>
+                    <h2 className="title-2 text-[var(--text-primary)] truncate">{pub.title}</h2>
+                    <p className="caption-5 text-[var(--text-muted)] mt-0.5">
+                      Updated {formatRelativeDate(pub.updatedAt)}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between pt-3 border-t border-[var(--border-subtle)]">
+                    <button
+                      type="button"
+                      onClick={() => onOpenEditor(pub.id)}
+                      className="button-xsm text-[var(--text-accent)] hover:underline cursor-pointer"
+                    >
+                      Open in studio
+                    </button>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => onDuplicate(pub.id)}
+                        title="Duplicate publication"
+                        aria-label={`Duplicate ${pub.title}`}
+                        className="p-1.5 rounded text-[var(--text-secondary)] hover:bg-[var(--surface-primary-hover)] hover:text-[var(--text-primary)] cursor-pointer"
+                      >
+                        <Copy size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onExportJson(pub.id, pub.title)}
+                        title="Export editable JSON"
+                        aria-label={`Export JSON for ${pub.title}`}
+                        className="p-1.5 rounded text-[var(--text-secondary)] hover:bg-[var(--surface-primary-hover)] hover:text-[var(--text-primary)] cursor-pointer"
+                      >
+                        <DownloadSimple size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(pub)}
+                        title="Delete publication"
+                        aria-label={`Delete ${pub.title}`}
+                        className="p-1.5 rounded text-[var(--text-secondary)] hover:bg-[var(--surface-error-subtle)] hover:text-[var(--text-error)] cursor-pointer"
