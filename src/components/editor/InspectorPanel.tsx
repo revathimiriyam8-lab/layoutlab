@@ -754,3 +754,111 @@ export function InspectorPanel({
             </label>
             <select
               value={s.textTransform ?? 'none'}
+              onChange={(e) => patchStyle({ textTransform: e.target.value as 'none' | 'uppercase' | 'capitalize' })}
+              className="input-editorial py-1"
+            >
+              <option value="none">Normal case</option>
+              <option value="uppercase">Uppercase</option>
+              <option value="capitalize">Title case</option>
+            </select>
+          </div>
+
+          <div>
+            <span className="caption-5 text-[var(--text-tertiary)] block mb-1.5">Ink color</span>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {swatches.map((sw) => (
+                <button
+                  key={sw.id}
+                  type="button"
+                  title={sw.name}
+                  onClick={() => patchStyle({ color: sw.hex })}
+                  className={`w-6 h-6 rounded border cursor-pointer ${
+                    (s.color || '#24231F').toLowerCase() === sw.hex.toLowerCase()
+                      ? 'border-[#D6533D] ring-2 ring-[#D6533D]/30'
+                      : 'border-[var(--border-primary)]'
+                  }`}
+                  style={{ backgroundColor: sw.hex }}
+                />
+              ))}
+              <input
+                type="color"
+                value={s.color || '#24231F'}
+                onChange={(e) => patchStyle({ color: e.target.value })}
+                className="w-6 h-6 rounded border border-[var(--border-primary)] bg-transparent p-0 cursor-pointer"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <label className="block">
+              <span className="caption-5 text-[var(--text-tertiary)] block mb-0.5">Box padding</span>
+              <input
+                type="number"
+                min={0}
+                max={64}
+                value={s.padding ?? 0}
+                onChange={(e) => patchStyle({ padding: Math.max(0, Number(e.target.value) || 0) })}
+                className="input-editorial w-full py-1 font-mono-num"
+              />
+            </label>
+            <label className="block">
+              <span className="caption-5 text-[var(--text-tertiary)] block mb-0.5">Box fill</span>
+              <div className="flex items-center gap-1">
+                <input
+                  type="color"
+                  value={s.backgroundColor && s.backgroundColor !== 'transparent' ? s.backgroundColor : '#FFFFFF'}
+                  onChange={(e) => patchStyle({ backgroundColor: e.target.value })}
+                  className="w-8 h-[30px] rounded border border-[var(--border-primary)] bg-transparent p-0 cursor-pointer"
+                />
+                <button
+                  type="button"
+                  onClick={() => patchStyle({ backgroundColor: 'transparent' })}
+                  className="caption-5 px-2 py-1 rounded border border-[var(--border-primary)] hover:bg-[var(--surface-primary-hover)] cursor-pointer"
+                >
+                  Clear
+                </button>
+              </div>
+            </label>
+          </div>
+        </div>
+      )}
+
+      {/* Image Composition Studio */}
+      {isImage && (
+        <div className="space-y-3 pt-3 border-t border-[var(--border-subtle)]">
+          <h4 className="caption-3 text-[var(--text-accent)]">Image composition</h4>
+
+          <label className="block">
+            <span className="caption-5 text-[var(--text-tertiary)] block mb-1">Swap image</span>
+            <select
+              value={el.assetUrl || ''}
+              onChange={(e) => {
+                const chosen = assets.find((a) => a.url === e.target.value);
+                onUpdateElements([el.id], () => ({
+                  assetUrl: e.target.value,
+                  assetAlt: chosen?.alt || el.name,
+                }));
+              }}
+              className="input-editorial w-full py-1.5"
+            >
+              {assets.map((a) => (
+                <option key={a.id} value={a.url}>{a.name}</option>
+              ))}
+            </select>
+          </label>
+
+          <div className="grid grid-cols-2 gap-2">
+            <label className="block">
+              <span className="caption-5 text-[var(--text-tertiary)] block mb-0.5">Fit</span>
+              <select
+                value={s.objectFit ?? 'cover'}
+                onChange={(e) => patchStyle({ objectFit: e.target.value as 'cover' | 'contain' | 'fill' })}
+                className="input-editorial w-full py-1"
+              >
+                <option value="cover">Cover crop</option>
+                <option value="contain">Contain</option>
+                <option value="fill">Stretch</option>
+              </select>
+            </label>
+            <label className="block">
+              <span className="caption-5 text-[var(--text-tertiary)] block mb-0.5">Mask shape</span>
