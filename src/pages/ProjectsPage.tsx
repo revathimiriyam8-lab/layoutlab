@@ -253,3 +253,87 @@ export function ProjectsPage({
                         title="Delete publication"
                         aria-label={`Delete ${pub.title}`}
                         className="p-1.5 rounded text-[var(--text-secondary)] hover:bg-[var(--surface-error-subtle)] hover:text-[var(--text-error)] cursor-pointer"
+                      >
+                        <Trash size={15} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="bg-[var(--surface-primary)] border border-[var(--border-primary)] rounded-xl divide-y divide-[var(--border-subtle)] overflow-x-auto">
+          {filtered.map((pub) => (
+            <div key={pub.id} className="px-5 py-4 flex items-center justify-between gap-4 min-w-[560px]">
+              <button
+                type="button"
+                onClick={() => onOpenEditor(pub.id)}
+                className="text-left min-w-0 flex-1 cursor-pointer"
+              >
+                <p className="title-3 text-[var(--text-primary)] truncate">{pub.title}</p>
+                <p className="caption-5 text-[var(--text-tertiary)]">
+                  {pub.category} · Issue {pub.issueNumber} · {pub.status}
+                </p>
+              </button>
+              <span className="caption-4 font-mono-num text-[var(--text-secondary)] w-20 text-right">
+                {pub.pageCount} pages
+              </span>
+              <span className="caption-5 text-[var(--text-muted)] w-28 text-right tabular-nums">
+                {formatRelativeDate(pub.updatedAt)}
+              </span>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => onOpenEditor(pub.id)}
+                  className="btn-editorial-secondary button-xsm cursor-pointer"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onDuplicate(pub.id)}
+                  aria-label="Duplicate"
+                  className="p-2 rounded text-[var(--text-secondary)] hover:bg-[var(--surface-primary-hover)] cursor-pointer"
+                >
+                  <Copy size={15} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onExportJson(pub.id, pub.title)}
+                  aria-label="Export JSON"
+                  className="p-2 rounded text-[var(--text-secondary)] hover:bg-[var(--surface-primary-hover)] cursor-pointer"
+                >
+                  <DownloadSimple size={15} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDeleteTarget(pub)}
+                  aria-label="Delete"
+                  className="p-2 rounded text-[var(--text-secondary)] hover:text-[var(--text-error)] hover:bg-[var(--surface-error-subtle)] cursor-pointer"
+                >
+                  <Trash size={15} />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {deleteTarget && (
+        <InlineConfirmModal
+          title={`Delete "${deleteTarget.title}"?`}
+          description="All pages and elements belonging to this publication will be removed permanently. Export a JSON copy first if you want a backup."
+          confirmLabel="Delete publication"
+          danger
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={() => {
+            onDelete(deleteTarget.id);
+            setDeleteTarget(null);
+          }}
+        />
+      )}
+    </div>
+  );
+}
