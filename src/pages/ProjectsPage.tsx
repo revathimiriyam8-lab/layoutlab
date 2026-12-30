@@ -83,3 +83,88 @@ export function ProjectsPage({
 
         <div className="flex flex-wrap items-center gap-2">
           <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json,application/json"
+            className="sr-only"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) onImportJsonFile(file);
+              e.target.value = '';
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="btn-editorial-secondary button-sm inline-flex items-center gap-2 cursor-pointer"
+          >
+            <UploadSimple size={15} />
+            Import JSON
+          </button>
+          <button
+            type="button"
+            onClick={onNewPublication}
+            className="btn-editorial-primary button-sm inline-flex items-center gap-2 cursor-pointer"
+          >
+            <Plus size={15} weight="bold" />
+            New publication
+          </button>
+        </div>
+      </div>
+
+      {/* Filters Bar */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[var(--border-subtle)]">
+        <div className="flex items-center gap-1 overflow-x-auto pb-1 md:pb-0">
+          {CATEGORIES.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setCategory(cat)}
+              className={`button-xsm px-3 py-1.5 rounded-md whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                category === cat
+                  ? 'bg-[var(--surface-inverted)] text-[var(--text-inverted)]'
+                  : 'text-[var(--text-secondary)] hover:bg-[var(--surface-primary-hover)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="relative">
+            <MagnifyingGlass
+              size={14}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search editions"
+              aria-label="Search publications"
+              className="input-editorial pl-8 w-44 sm:w-56"
+            />
+          </div>
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as 'updated' | 'title' | 'pages')}
+            aria-label="Sort publications"
+            className="input-editorial"
+          >
+            <option value="updated">Recent</option>
+            <option value="title">Title A to Z</option>
+            <option value="pages">Most pages</option>
+          </select>
+          <div className="flex items-center border border-[var(--border-primary)] rounded-md bg-[var(--surface-secondary)] p-0.5">
+            <button
+              type="button"
+              onClick={() => setLayout('grid')}
+              aria-label="Grid view"
+              className={`p-1.5 rounded cursor-pointer ${layout === 'grid' ? 'bg-[var(--surface-primary-hover)] text-[var(--text-primary)]' : 'text-[var(--text-muted)]'}`}
+            >
+              <SquaresFour size={16} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setLayout('list')}
