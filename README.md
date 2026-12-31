@@ -1,20 +1,78 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# LayoutLab — Editorial Layout Studio
 
-# Run and deploy your AI Studio app
+LayoutLab is a creative editorial design studio for building visually engaging layouts, magazine pages, posters, covers, and multi-page publications.
 
-This contains everything you need to run your app locally.
+## Features
 
-View your app in AI Studio: https://ai.studio/apps/ca462bbe-f914-496b-b7ea-191ed0e69329
+- Interactive editorial design canvas
+- Multi-page document creation
+- Magazine and publication templates
+- Typography customization
+- Grid and column management
+- Image placement and resizing
+- Shapes and graphic elements
+- Layer management
+- Cover design workspace
+- Reusable design components
+- Live layout preview
+- Undo and redo
+- Export to supported formats including PDF, PNG, SVG, and project JSON
 
-## Run Locally
+## Technology Stack
 
-**Prerequisites:**  Node.js
+- Python
+- Flask
+- Flask Blueprints
+- HTML5
+- CSS3
+- JavaScript
+- Bootstrap 5
+- SVG / Canvas
+- JSON file-based storage
 
+## Project Structure
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+```text
+LayoutLab/
+├── app.py
+├── config.py
+├── requirements.txt
+├── data/
+├── blueprints/
+│   ├── auth/
+│   ├── dashboard/
+│   ├── documents/
+│   ├── editor/
+│   └── templates/
+├── templates/
+├── static/
+│   ├── css/
+│   ├── js/
+│   └── assets/
+└── README.md
+```
+
+## Installation
+
+```bash
+git clone YOUR_REPOSITORY_URL
+cd LayoutLab
+python -m venv venv
+venv\Scripts\activate
+pip install -r requirements.txt
+python app.py
+```
+
+Open `http://127.0.0.1:5000/`.
+
+## Storage
+
+Project information is stored using local JSON files and browser storage. Design exports are generated locally. No database or external API key is required.
+
+## Design Direction
+
+A contemporary editorial aesthetic featuring warm paper backgrounds, dark ink typography, vermilion accents, and structured grid compositions.
+
+## Project Goal
+
+To provide a browser-based creative workspace for designing professional editorial layouts and publications.
